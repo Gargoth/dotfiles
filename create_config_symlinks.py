@@ -10,11 +10,12 @@ from pathlib import Path
 
 
 CONFIGS = ("fish", "ghostty", "jrnl", "nvim", "tmux", "wezterm")
+OPENCODE_ENTRIES = ("opencode.jsonc", "cli.json", "AGENTS.md", "plugins", "skills")
 
 
 def get_available_configs(repo_path: Path) -> list[str]:
     """Get list of available configuration directories in the repository."""
-    return [name for name in CONFIGS if (repo_path / name).is_dir()]
+    return [name for name in (*CONFIGS, "opencode") if (repo_path / name).is_dir()]
 
 
 def backup_path(target_path: Path) -> Path:
@@ -68,6 +69,45 @@ def create_symlink(source_dir: Path, target_dir: Path, dry_run: bool = False) ->
         return False
 
 
+def link_opencode(source: Path, target: Path, dry_run: bool = False) -> bool:
+    """Link shared entries while keeping the private global config outside Git."""
+    for name in OPENCODE_ENTRIES:
+        if not (source / name).exists():
+            print(f"Missing OpenCode source: {source / name}")
+            return False
+
+    if target.is_symlink() or (target.exists() and not target.is_dir()):
+        print(f"OpenCode target must be a real directory: {target}")
+        return False
+    if target.resolve().is_relative_to(source.parent.resolve()):
+        print(f"OpenCode target must be outside the dotfiles repository: {target}")
+        return False
+
+    private = target / "opencode.json"
+    if private.is_symlink() or (private.exists() and not private.is_file()):
+        print(f"OpenCode private config must be a regular file: {private}")
+        return False
+    if private.exists() and private.stat().st_mode & 0o077:
+        print(f"OpenCode private config must not be accessible to group or others: {private}")
+        print("Restrict its permissions with chmod 600, then retry.")
+        return False
+    if not private.exists():
+        if dry_run:
+            print(f"Would create private OpenCode config: {private}")
+        else:
+            target.mkdir(parents=True, exist_ok=True)
+            fd = os.open(private, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w") as file:
+                file.write('{}\n')
+            print(f"Created private OpenCode config: {private}")
+
+    success = True
+    for name in OPENCODE_ENTRIES:
+        if not create_symlink(source / name, target / name, dry_run):
+            success = False
+    return success
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Create symlinks from repository directories to ~/.config/",
@@ -75,7 +115,7 @@ def main():
         epilog="""
 Examples:
   %(prog)s nvim fish          # Create symlinks for nvim and fish configs
-  %(prog)s --all              # Create symlinks for all available configs
+  %(prog)s --all              # Create symlinks for standard configs
   %(prog)s --all --dry-run    # Preview changes without modifying files
         """
     )
@@ -83,13 +123,13 @@ Examples:
     parser.add_argument(
         'configs',
         nargs='*',
-        help='Configuration directories to create symlinks for. Use --all to link all available configs.'
+        help='Configuration directories to link. OpenCode must be selected explicitly.'
     )
     
     parser.add_argument(
         '--all',
         action='store_true',
-        help='Create symlinks for all available configuration directories'
+        help='Create symlinks for standard configuration directories (excludes OpenCode)'
     )
     
     parser.add_argument(
@@ -125,14 +165,15 @@ Examples:
     if args.list:
         print("Available configuration directories:")
         for config in available_configs:
-            print(f"  - {config}")
+            suffix = " (opt-in)" if config == "opencode" else ""
+            print(f"  - {config}{suffix}")
         return 0
     
     # Determine which configs to process
     configs_to_process = []
     
     if args.all:
-        configs_to_process = available_configs
+        configs_to_process = [config for config in available_configs if config != "opencode"]
     elif not args.configs:
         print("Error: Please specify configuration directories or use --all")
         parser.print_help()
@@ -161,7 +202,10 @@ Examples:
         target_path = config_dir / config
 
         try:
-            linked = create_symlink(source_path, target_path, args.dry_run)
+            if config == "opencode":
+                linked = link_opencode(source_path, target_path, args.dry_run)
+            else:
+                linked = create_symlink(source_path, target_path, args.dry_run)
         except OSError as error:
             print(f"Failed to prepare symlink {target_path}: {error}")
             linked = False
@@ -169,7 +213,7 @@ Examples:
             successful += 1
     
     result = "Would create" if args.dry_run else "Created or verified"
-    print(f"\n{result} {successful}/{len(configs_to_process)} symlinks.")
+    print(f"\n{result} {successful}/{len(configs_to_process)} configurations.")
     
     return 0 if successful == len(configs_to_process) else 1
 

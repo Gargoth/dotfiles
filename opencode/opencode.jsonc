@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "agents": {
+    "build": {
+      "mode": "primary",
+      "model": "github-copilot/gpt-6-1-terra"
+    },
+    "plan": {
+      "mode": "primary",
+      "model": "github-copilot/gpt-6.2-sol"
+    }
+  },
+  "compaction": {
+    "auto": true,
+    "buffer": "80%"
+  },
+  "plugins": [
+    "@dietrichgebert/ponytail"
+  ]
+}
