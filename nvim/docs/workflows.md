@@ -11,6 +11,7 @@ The existing Fish workflow makes a temporary review branch:
 ```fish
 preparebranchreview  # last commit against its parent
 prepareprreview      # current branch against local origin default branch
+tempstack            # current stack layer above the nearest older local branch
 ```
 
 Start from a named branch with a clean tree and no existing `temp` branch. The
@@ -38,9 +39,10 @@ Inside Neovim:
    the previous version of the current hunk and compare what changed.
 6. Press `Space q` to toggle quickfix when you need more screen space.
 
-When finished, return to Fish and run `cleantemp`. It can discard tracked and
-untracked changes and delete commits unique to `temp`, but asks before doing so.
-Do not use it as generic branch cleanup.
+When finished, return to Fish and run `cleantemp`. It discards tracked and
+untracked changes without confirmation, and asks before deleting commits unique
+to `temp`. Save anything you want to keep first. Do not use it as generic branch
+cleanup.
 
 ## Search to Quickfix
 

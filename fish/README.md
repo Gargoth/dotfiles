@@ -44,6 +44,7 @@ See [`nvim/docs/keybindings.md`](../nvim/docs/keybindings.md) and
 | `gri [count]` | Interactive rebase the last count commits, defaulting to one. | Rewrites history and may update related refs. |
 | `git_reorder <count>` | Reorder commits through a temporary branch and interactive rebase. | Requires a clean tree and can leave recovery work on the temporary branch. |
 | `temp [count]` | Create and switch to `temp`, then mixed-reset the last count commits (default: one). | Requires a clean tree, a named branch, and no existing `temp`; changes become unstaged and newly added files may become untracked. Accepts zero. |
+| `tempstack` | Prepare the current stack layer on `temp`, stopping at the nearest older local branch tip on first-parent history. | Has the same requirements and effects as `temp`; fails without an older local branch tip. |
 
 ### Review preparation
 
@@ -53,13 +54,15 @@ clean working tree and no existing `temp` branch:
 ```fish
 preparebranchreview  # review the last commit
 prepareprreview      # review against the local remote default branch
+tempstack            # review commits above the nearest older local branch tip
 ```
 
-Both create `temp`, record the return branch, and perform a mixed reset. The
+These create `temp`, record the return branch, and perform a mixed reset. The
 original branch is not changed. `prepareprreview` does not fetch, query GitHub,
 or calculate a pull-request merge base. `temp [count]` provides the same workflow
-for any non-negative count. Inspect both `git status` and `git diff`: added files
-can become untracked after a mixed reset.
+for any non-negative count. `tempstack` ignores branch tips at `HEAD`, remote
+branches, and unnamed side-branch forks; it does not fetch. Inspect both
+`git status` and `git diff`: added files can become untracked after a mixed reset.
 
 When finished, run:
 
@@ -67,9 +70,12 @@ When finished, run:
 cleantemp
 ```
 
-It confirms before discarding tracked changes or untracked files and separately
-before removing commits unique to `temp`. Never use it as a generic cleanup
-command.
+It discards tracked changes and untracked files without confirmation, and asks
+before removing commits unique to `temp`. Save anything you want to keep first.
+Never use it as a generic cleanup command.
+
+Run the disposable Git repository checks for `tempstack` from the repository
+root with `python3 fish/tests/test_tempstack.py` (requires Python 3 and Fish).
 
 ### Commit helpers
 
