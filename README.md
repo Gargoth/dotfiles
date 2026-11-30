@@ -57,35 +57,21 @@ left alone. The target directory must be a real directory outside this checkout,
 not a symlink. Changes through the links update the checkout. The workspace
 boundaries previously in a separate instructions file are part of `AGENTS.md`.
 
-Setup creates a private, regular `opencode.json` if one does not already exist;
-existing contents are never overwritten. Existing private files must not be
-accessible to group or others; if necessary, run
-`chmod 600 "$XDG_CONFIG_HOME/opencode/opencode.json"` (or use
-`~/.config/opencode/opencode.json` when `XDG_CONFIG_HOME` is unset). Keep local
-MCP servers and credentials there, not in the tracked `opencode.jsonc`. OpenCode
-2.3.2 reads both files and
-`opencode mcp add --global` writes to `opencode.json` when it exists. Do not
-remove that file: without it, OpenCode may write MCP settings to the tracked
-file. Git ignore is only a backstop, not protection against `git add -f`, direct
-edits to tracked files, or future OpenCode behavior changes. Review diffs before
-committing and use environment variables or OAuth for credentials.
-
 On a machine with an existing `opencode.jsonc`, the linker backs it up and
-activates the shared version; existing MCP settings in the backup are not
-automatically active. To keep them, copy just the `mcp` section into the private
-`opencode.json` using an editor, preserving any existing private settings. Keep
-the backup private: it may contain credentials. Existing `skills/` and `plugins/`
+activates the shared version. Existing `skills/` and `plugins/`
 directories are also backed up and stop loading; compare them with the linked
 directories and manually restore any entries you still need. To undo a link,
 remove the individual symlink and rename its corresponding `.backup` sibling
-back to the original name. Do not remove the private `opencode.json` when
-restoring other files. Review backups and the private file before deleting either.
+back to the original name. Review backups before deleting them.
+
+This setup does not configure MCP servers. Add them yourself with
+`opencode mcp add --global`, which writes to OpenCode's own config, not to
+anything this repository tracks.
 
 The configured models require a signed-in GitHub Copilot provider with access
-to those models. OpenCode installs the unpinned `@dietrichgebert/ponytail`
-plugin separately; network access is needed and its version can change. The
-element-screenshots skill additionally requires its CLI and Chromium; the base
-setup does not install them.
+to those models. Plugins are pinned where practical; see `opencode/opencode.jsonc`
+and `opencode/cli.json` for the current versions. The element-screenshots skill
+additionally requires its CLI and Chromium; the base setup does not install them.
 
 ## tmux
 

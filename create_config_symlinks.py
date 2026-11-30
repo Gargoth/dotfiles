@@ -70,7 +70,7 @@ def create_symlink(source_dir: Path, target_dir: Path, dry_run: bool = False) ->
 
 
 def link_opencode(source: Path, target: Path, dry_run: bool = False) -> bool:
-    """Link shared entries while keeping the private global config outside Git."""
+    """Link shared OpenCode entries into a real config directory."""
     for name in OPENCODE_ENTRIES:
         if not (source / name).exists():
             print(f"Missing OpenCode source: {source / name}")
@@ -83,23 +83,8 @@ def link_opencode(source: Path, target: Path, dry_run: bool = False) -> bool:
         print(f"OpenCode target must be outside the dotfiles repository: {target}")
         return False
 
-    private = target / "opencode.json"
-    if private.is_symlink() or (private.exists() and not private.is_file()):
-        print(f"OpenCode private config must be a regular file: {private}")
-        return False
-    if private.exists() and private.stat().st_mode & 0o077:
-        print(f"OpenCode private config must not be accessible to group or others: {private}")
-        print("Restrict its permissions with chmod 600, then retry.")
-        return False
-    if not private.exists():
-        if dry_run:
-            print(f"Would create private OpenCode config: {private}")
-        else:
-            target.mkdir(parents=True, exist_ok=True)
-            fd = os.open(private, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            with os.fdopen(fd, "w") as file:
-                file.write('{}\n')
-            print(f"Created private OpenCode config: {private}")
+    if not dry_run:
+        target.mkdir(parents=True, exist_ok=True)
 
     success = True
     for name in OPENCODE_ENTRIES:

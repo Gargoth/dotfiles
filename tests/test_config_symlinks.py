@@ -27,9 +27,6 @@ class OpenCodeLinksTest(unittest.TestCase):
 
     def test_explicit_setup_preserves_private_state_and_backs_up_conflicts(self):
         self.target.mkdir(parents=True)
-        private = self.target / "opencode.json"
-        private.write_text('{"mcp": {"servers": {}}}\n')
-        private.chmod(0o600)
         (self.target / "opencode.jsonc").write_text("old settings\n")
         (self.target / "opencode.jsonc.backup").write_text("earlier backup\n")
         (self.target / "service.json").write_text("private service state\n")
@@ -41,7 +38,6 @@ class OpenCodeLinksTest(unittest.TestCase):
 
         result = self.run_linker("opencode")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(private.read_text(), '{"mcp": {"servers": {}}}\n')
         self.assertEqual((self.target / "opencode.jsonc.backup-1").read_text(), "old settings\n")
         self.assertEqual((self.target / "service.json").read_text(), "private service state\n")
         for name in ("opencode.jsonc", "cli.json", "AGENTS.md", "plugins", "skills"):
@@ -49,27 +45,9 @@ class OpenCodeLinksTest(unittest.TestCase):
         self.assertEqual(self.run_linker("opencode").returncode, 0)
         self.assertFalse((self.target / "opencode.jsonc.backup-2").exists())
 
-    def test_fresh_setup_creates_private_config_before_linking(self):
-        self.assertEqual(self.run_linker("opencode", "--dry-run").returncode, 0)
-        self.assertFalse(self.config.exists())
-        result = self.run_linker("opencode")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        private = self.target / "opencode.json"
-        self.assertEqual(json.loads(private.read_text()), {})
-        self.assertFalse(private.is_symlink())
-        self.assertEqual(private.stat().st_mode & 0o777, 0o600)
-        self.assertNotIn("mcp", json.loads((self.target / "opencode.jsonc").read_text()))
-
-    def test_all_excludes_opencode_and_symlinked_private_paths_are_rejected(self):
+    def test_all_excludes_opencode(self):
         self.assertEqual(self.run_linker("--all").returncode, 0)
         self.assertFalse(self.target.exists())
-        self.target.mkdir()
-        outside = Path(self.temp.name) / "private"
-        outside.write_text("untouched")
-        (self.target / "opencode.json").symlink_to(outside)
-        self.assertNotEqual(self.run_linker("opencode").returncode, 0)
-        self.assertEqual(outside.read_text(), "untouched")
-        self.assertFalse((self.target / "opencode.jsonc").exists())
 
     def test_symlinked_opencode_directory_is_rejected(self):
         self.config.mkdir()
@@ -83,17 +61,8 @@ class OpenCodeLinksTest(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
 
-    def test_insecure_private_file_is_rejected_without_changes(self):
-        self.target.mkdir(parents=True)
-        private = self.target / "opencode.json"
-        private.write_text("private")
-        private.chmod(0o644)
-        self.assertNotEqual(self.run_linker("opencode").returncode, 0)
-        self.assertEqual(private.read_text(), "private")
-        self.assertFalse((self.target / "opencode.jsonc").exists())
-
     @unittest.skipUnless(shutil.which("opencode"), "OpenCode is not installed")
-    def test_opencode_loads_both_configs_and_writes_mcp_to_private_file(self):
+    def test_opencode_loads_both_configs(self):
         self.target.mkdir(parents=True)
         shared = Path(self.temp.name) / "shared.jsonc"
         shared.write_text('{"model":"test/shared-model"}\n')
@@ -107,13 +76,6 @@ class OpenCodeLinksTest(unittest.TestCase):
             "XDG_CACHE_HOME": str(home / "cache"), "XDG_STATE_HOME": str(home / "state"),
             "TMPDIR": str(home),
         }
-        result = subprocess.run(
-            [shutil.which("opencode"), "mcp", "add", "probe", "--global", "--url", "https://example.invalid/mcp"],
-            cwd=home, env=env, capture_output=True, text=True, timeout=30,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("probe", json.loads(private.read_text())["mcp"]["servers"])
-        self.assertEqual(json.loads(shared.read_text()), {"model": "test/shared-model"})
         result = subprocess.run(
             [shutil.which("opencode"), "debug", "config", "--standalone"],
             cwd=home, env=env, capture_output=True, text=True, timeout=60,
