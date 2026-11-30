@@ -35,6 +35,8 @@ Do not add a test when the implementation only forwards values to a dependency a
 
 Prefer property-based testing for project-owned invariants that should hold across many inputs. Keep explicit examples for important boundaries and regressions, and use fixed cases when generated inputs add no evidence.
 
+Test parsing and decision cases at the unit level when possible. Keep integration and end-to-end tests for guarantees that lower-level tests cannot establish; do not duplicate behavioral cases across levels without identifying the additional guarantee.
+
 ## Existing-Test Review
 
 Delete a test when it only:

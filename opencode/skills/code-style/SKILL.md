@@ -33,3 +33,4 @@ Follow the guidelines below. Read each linked reference that applies before writ
    - [Keep required absence explicit and reject fabricated defaults unless the domain defines the exact value.](./references/no-fabricated-defaults.md)
    - [Keep consumer APIs intentional and side-effect-free with narrow public surfaces.](./references/narrow-public-surfaces.md)
    - [Put decisions in a pure core and keep I/O in the imperative shell.](./references/pure-core-imperative-shell.md)
+   - Extract cohesive parsing and decision logic into pure helpers that can be tested independently of unrelated work. For reconciliation, compute a plan separately from applying it; keep I/O and logging at the boundary.

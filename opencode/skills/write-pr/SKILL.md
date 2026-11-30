@@ -7,6 +7,8 @@ description: Draft GitHub pull request titles and descriptions in CJ Rosales's e
 
 Write pull request titles and descriptions in the author's established style: direct, conversational, technically specific, and grounded in evidence. The result should read like a useful explanation to a reviewer, not release notes or marketing copy.
 
+Return the PR description in a fenced `markdown` code block so it can be copied and pasted. Keep any title and assistant commentary outside the block. Use a longer outer fence if the description contains code blocks.
+
 ## Workflow
 
 Before drafting:
@@ -31,9 +33,9 @@ Common types in this repository include `feat`, `fix`, `test`, `refactor`, and `
 
 ## Description Shape
 
-Use the heading that matches the amount of context a reviewer needs:
+Keep the writeup simple and concise. Default to `# Done` and `# QA`, adding context or other sections only when reviewers need them:
 
-- Use `# Done` for a small, straightforward PR. List the completed changes concisely, usually as a few bullets.
+- Use `# Done` to list completed changes concisely, usually as a few bullets.
 - Use `# Summary` for a PR that needs motivation, architecture, tradeoffs, history, or substantial explanation. Explain the problem and approach before listing details.
 - Use both when useful: a short context paragraph or `# Summary`, followed by `# Done` for the concrete changes.
 - Use `# QA` for both shapes. Start with repeatable commands or complete manual procedures, state
@@ -137,12 +139,12 @@ Before returning the draft:
 
 1. Confirm every bullet maps to a changed file, commit, issue, or observed behavior.
 2. Confirm the title matches the actual scope and uses the repository's conventional style where appropriate.
-3. Confirm the heading choice follows the context rule: `Done` for small PRs, `Summary` for PRs needing explanation.
+3. Confirm the writeup is simple, uses `Done` and `QA` by default, and adds context only when needed.
 4. Confirm QA gives reviewers executable commands or complete manual procedures and concise expected
     results, while staying proportional to the change. Include actual results only when they add
     useful evidence.
 5. Confirm QA claims distinguish completed checks from suggested checks, and that any screenshots,
     benchmarks, and manual observations have evidence. Do not add routine test pass counts.
-6. Remove generic filler, duplicate explanations, and unsupported claims.
+6. Remove generic filler, duplicate explanations, and unsupported claims. Put the description in a copyable fenced `markdown` block.
 
 When asked to create or update the GitHub PR, draft and inspect the content first, then use `gh` only after the user has requested the GitHub action. Do not create or edit a PR merely because the user asked for a draft.
