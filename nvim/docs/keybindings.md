@@ -18,6 +18,7 @@ maps that override general navigation while they are open.
 | `Ctrl-h/j/k/l` | Normal | Move between windows. |
 | `Space` followed by `` ` `` | Normal | Switch to the alternate buffer. |
 | `Space yy` | Normal | Yank the whole buffer to the system `+` register. |
+| `Space cr` | Visual | Copy `path:first-last` of the selection to the system `+` register. The path is relative to the working directory. |
 
 ## Search and Files
 

@@ -9,6 +9,18 @@ vim.keymap.set('n', '<leader>`', '<C-6>', { desc = 'Go to previous (alternate) b
 -- Yank Buffer
 vim.keymap.set('n', '<leader>yy', ':%y+<CR>', { desc = 'Yank entire buffer to unnamed clipboard' })
 
+-- Copy `path:first-last` of the visual selection, path relative to cwd
+vim.keymap.set('x', '<leader>cr', function()
+    local first, last = vim.fn.line('v'), vim.fn.line('.')
+    if first > last then
+        first, last = last, first
+    end
+    local ref = vim.fn.expand('%:.') .. ':' .. first .. (first == last and '' or '-' .. last)
+    vim.fn.setreg('+', ref)
+    vim.notify('Copied ' .. ref)
+    vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'n', false)
+end, { desc = '[C]ode [R]eference: copy path:lines to clipboard' })
+
 -- Diagnostic keymaps
 vim.keymap.set('n', '[d', function()
     vim.diagnostic.jump({ count = -1 })
