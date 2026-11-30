@@ -10,7 +10,10 @@ from pathlib import Path
 
 
 CONFIGS = ("fish", "ghostty", "jrnl", "nvim", "tmux", "wezterm")
-OPENCODE_ENTRIES = ("opencode.jsonc", "cli.json", "AGENTS.md", "plugins", "skills")
+OPENCODE_ENTRIES = (
+    "opencode.jsonc", "cli.json", "AGENTS.md", "plugins", "skills",
+    "agents", "commands", "dream.py", "memory.md",
+)
 
 
 def get_available_configs(repo_path: Path) -> list[str]:

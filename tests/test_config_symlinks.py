@@ -40,7 +40,7 @@ class OpenCodeLinksTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((self.target / "opencode.jsonc.backup-1").read_text(), "old settings\n")
         self.assertEqual((self.target / "service.json").read_text(), "private service state\n")
-        for name in ("opencode.jsonc", "cli.json", "AGENTS.md", "plugins", "skills"):
+        for name in ("opencode.jsonc", "cli.json", "AGENTS.md", "plugins", "skills", "agents", "commands", "dream.py", "memory.md"):
             self.assertEqual((self.target / name).resolve(), (REPO / "opencode" / name).resolve())
         self.assertEqual(self.run_linker("opencode").returncode, 0)
         self.assertFalse((self.target / "opencode.jsonc.backup-2").exists())

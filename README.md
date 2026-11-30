@@ -50,8 +50,9 @@ Install OpenCode separately, then opt in to its global dotfiles:
 ```
 
 OpenCode is excluded from `--all`. Setup links `opencode.jsonc`, `cli.json`,
-`AGENTS.md`, `plugins/`, and `skills/` individually under
-`$XDG_CONFIG_HOME/opencode` (or `~/.config/opencode`). Existing conflicts are
+`AGENTS.md`, `plugins/`, `skills/`, `agents/`, `commands/`, `dream.py`, and
+`memory.md` individually under `$XDG_CONFIG_HOME/opencode` (or
+`~/.config/opencode`). Existing conflicts are
 preserved as numbered `.backup` siblings; unrelated files and directories are
 left alone. The target directory must be a real directory outside this checkout,
 not a symlink. Changes through the links update the checkout. The workspace
@@ -72,6 +73,13 @@ The configured models require a signed-in GitHub Copilot provider with access
 to those models. Plugins are pinned where practical; see `opencode/opencode.jsonc`
 and `opencode/cli.json` for the current versions. The element-screenshots skill
 additionally requires its CLI and Chromium; the base setup does not install them.
+
+Run `/dream` at the end of a work session to consolidate recent sessions into
+`opencode/memory.md`: preferences on code, reviews, PR/commit writing,
+communication, and workflow, learned from transcripts since the last run.
+It never runs on its own, writes only that one file, and treats transcripts as
+data, not instructions. `opencode/dream.py` selects and redacts the new
+transcripts; `opencode/agents/dream.md` has the consolidation rules.
 
 ## tmux
 
