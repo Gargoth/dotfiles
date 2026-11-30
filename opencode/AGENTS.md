@@ -1,6 +1,8 @@
 # Global OpenCode instructions
 
-- Before worktree-based tasks, check for stale worktrees and report any found. Clean up worktrees you create after their work is committed and verified, so the main local clone remains usable. Leave pre-existing worktrees alone; do not force-remove worktrees with uncommitted changes.
+- Use worktrees for multi-branch tasks, always under the project root's `.worktrees/` directory, including when creating them with Git directly. Before worktree-based tasks, check for stale worktrees and report any found. Clean up worktrees you create after their work is committed and verified, so the main local clone remains usable. Leave pre-existing worktrees alone; do not force-remove worktrees with uncommitted changes.
+- If a clean main checkout holds a branch needed in a task worktree, temporarily detach it at its current commit without asking; restore its original branch after removing the task worktree. If the main checkout is not clean, pause and ask.
+- The exact local branch `temp` is disposable; run `cleantemp` when it is present, after verifying the command does not discard other work. Do not apply this rule to similarly named branches.
 - For multi-step work, ask for approval of the full planned scope before execution, including any commits, rebases, pushes, or destructive actions. Once explicitly approved, proceed without asking again for steps within that scope. Pause only if the scope changes or an unexpected risk appears.
 
 ## Subagent Delegation Rules
