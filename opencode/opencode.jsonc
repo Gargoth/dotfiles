@@ -18,6 +18,6 @@
     "directory": ".worktrees"
   },
   "plugins": [
-    "@dietrichgebert/ponytail"
+    "@dietrichgebert/ponytail@5.3.3"
   ]
 }

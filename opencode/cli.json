@@ -13,6 +13,7 @@
   },
   "animations": true,
   "plugins": [
-    "./plugins/running-subagents"
+    "./plugins/running-subagents",
+    "./plugins/spend"
   ]
 }
