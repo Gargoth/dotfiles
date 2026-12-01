@@ -7,6 +7,8 @@
 
 ## Subagent Delegation Rules
 
+- **Plan delegation explicitly**: Every implementation plan must identify which steps will use subagents, their responsibilities, and which tasks can run in parallel.
+- **Be proactive**: Delegate focused exploration, independent implementation tasks, and review without waiting to be asked. Keep overlapping edits coordinated. If delegation would add no value, briefly explain why.
 - **Context Protection**: Never perform broad codebase searches, deep documentation research, or multi-file test debugging directly in the main session. Delegate these to subagents to keep the main context window clean.
 - **Exploration**: When locating files, tracing dependencies, or understanding unfamiliar modules, MUST use the `@explore` subagent.
 - **Code Review**: Before concluding any multi-file implementation, proactively invoke the `@general` subagent for a read-only review of bugs and edge cases.
