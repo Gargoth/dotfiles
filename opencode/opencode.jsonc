@@ -6,11 +6,11 @@
   "agents": {
     "build": {
       "mode": "primary",
-      "model": "github-copilot/claude-sonnet-5.5"
+      "model": "github-copilot/gpt-6.1-terra"
     },
     "plan": {
       "mode": "primary",
-      "model": "github-copilot/claude-opus-5.5#high"
+      "model": "github-copilot/gpt-6.1-sol#high"
     }
   },
   "compaction": {
