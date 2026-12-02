@@ -6,11 +6,65 @@ permissions:
   - action: "*"
     resource: "*"
     effect: deny
-  - action: read
-    resource: "~/.config/opencode/**"
+  - action: external_directory
+    resource: "~/.config/opencode/*"
     effect: allow
+  - action: external_directory
+    resource: "~/repos/dotfiles/opencode/*"
+    effect: allow
+  - action: read
+    resource: "~/.config/opencode/memory.md"
+    effect: allow
+  - action: read
+    resource: ".config/opencode/memory.md"
+    effect: allow
+  - action: read
+    resource: "~/.config/opencode/AGENTS.md"
+    effect: allow
+  - action: read
+    resource: ".config/opencode/AGENTS.md"
+    effect: allow
+  - action: read
+    resource: "~/.config/opencode/skills/*"
+    effect: allow
+  - action: read
+    resource: ".config/opencode/skills/*"
+    effect: allow
+  - action: read
+    resource: "~/repos/dotfiles/opencode/memory.md"
+    effect: allow
+  - action: read
+    resource: "repos/dotfiles/opencode/memory.md"
+    effect: allow
+  - action: read
+    resource: "~/repos/dotfiles/opencode/AGENTS.md"
+    effect: allow
+  - action: read
+    resource: "repos/dotfiles/opencode/AGENTS.md"
+    effect: allow
+  - action: read
+    resource: "~/repos/dotfiles/opencode/skills/*"
+    effect: allow
+  - action: read
+    resource: "repos/dotfiles/opencode/skills/*"
+    effect: allow
+  - action: skill
+    resource: "*"
+    effect: allow
+  - action: skill
+    resource: "*@sha256:*"
+    effect: ask
   - action: edit
     resource: "~/.config/opencode/memory.md"
+    effect: allow
+  - action: edit
+    resource: ".config/opencode/memory.md"
+    effect: allow
+  - action: edit
+    resource: "~/repos/dotfiles/opencode/memory.md"
+    effect: allow
+  - action: edit
+    resource: "repos/dotfiles/opencode/memory.md"
     effect: allow
 ---
 
@@ -47,8 +101,8 @@ Look for high-signal moments only, across every topic, not only code:
 Ignore one-off debugging, unconfirmed guesses, task status, and anything
 specific to a single repository's build, tooling, or domain: that belongs in
 that repo's own `AGENTS.md`, not here. When a transcript holds a clear,
-repo-specific lesson, list it in your summary for the user to add there
-yourself; do not add it to memory.
+repo-specific lesson, list it in your summary for the user to add there;
+do not add it to memory.
 
 ## Consolidate
 

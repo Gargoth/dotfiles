@@ -4,6 +4,7 @@
 - If a clean main checkout holds a branch needed in a task worktree, temporarily detach it at its current commit without asking; restore its original branch after removing the task worktree. If the main checkout is not clean, pause and ask.
 - The exact local branch `temp` is disposable; run `cleantemp` when it is present, after verifying the command does not discard other work. Do not apply this rule to similarly named branches.
 - For multi-step work, ask for approval of the full planned scope before execution, including any commits, rebases, pushes, or destructive actions. Once explicitly approved, proceed without asking again for steps within that scope. Pause only if the scope changes or an unexpected risk appears.
+- Remote writes require explicit approval. Before pushing, posting or editing comments, resolving threads, or changing remote metadata, list every intended remote action. Show the branches and push method, and the exact text of any messages or replies. Obtain explicit approval before sending. Approval of implementation work alone does not authorize remote writes; changed actions or wording require renewed approval.
 
 ## Subagent Delegation Rules
 
@@ -32,7 +33,9 @@
 
 - Treat the directory where the session starts as the workspace boundary.
 - Do not read outside the workspace unless the user explicitly authorizes a specific path. That authorization is read-only unless stated otherwise.
+- Invoking `/dream` authorizes its collector to read recent sessions across projects and the `dream` agent to read `~/.config/opencode/memory.md`, its adjacent `AGENTS.md`, and relevant skills, and to update `memory.md` only, including their resolved paths.
 - Do not install system packages or modify system configuration.
+- Project Workshops may be launched and used for development and checks, including installing tools inside their isolated environments and creating their runtime state outside the workspace. Do not change host system packages or configuration.
 - Do not modify global configuration, caches, tool installations, or other external files unless the user explicitly grants permission for that specific action.
 - Keep dependencies and generated artifacts inside the workspace whenever possible.
 - If a required dependency cannot be installed within the workspace, stop and explain the blocker instead of attempting a system-wide installation.
