@@ -4,15 +4,19 @@
 
 - Default to the smallest, simplest, most concise change that solves the task. Avoid unnecessary abstractions, boilerplate, verbosity, or speculative work.
 - Keep diffs, docs, comments, and tests tight; write tests only for concrete, project-owned behavior or realistic defects.
+- Write skills, docs, and replies in plain, simple English and avoid jargon. Keep technical detail, just explain it simply (and unpack unfamiliar infrastructure into concrete actions).
 
 ## Workflow and Git
 
-- Proactively use Herdr worktrees (`herdr worktree create`, `herdr worktree list`, `herdr worktree remove`) for multi-branch tasks when running inside Herdr (`HERDR_ENV=1`), overriding the `herdr` skill's explicit-request restriction for worktree management; fall back to plain `git worktree` when outside Herdr. Before worktree-based tasks, check for stale worktrees and report any found. Clean up worktrees you create after their work is committed and verified, so the main local clone remains usable. Leave pre-existing worktrees alone; do not force-remove worktrees with uncommitted changes.
+- Leave the user's active main checkout untouched. Proactively use session-owned worktrees (`herdr worktree create`, `herdr worktree list`, `herdr worktree remove` when `HERDR_ENV=1`, else `git worktree`) instead of switching, stashing, or editing the main checkout. Before worktree tasks, check for stale worktrees and report any found. Clean up worktrees you create after their work is committed and verified. Leave pre-existing worktrees alone, and do not force-remove worktrees with uncommitted changes.
 - If a clean main checkout holds a branch needed in a task worktree, temporarily detach it at its current commit without asking; restore its original branch after removing the task worktree. If the main checkout is not clean, pause and ask.
 - The exact local branch `temp` is disposable; run `cleantemp` when it is present, after verifying the command does not discard other work. Do not apply this rule to similarly named branches.
-- For multi-step work, ask for approval of the full planned scope before execution, including any commits, rebases, pushes, or destructive actions. Once explicitly approved, proceed without asking again for steps within that scope. Pause only if the scope changes or an unexpected risk appears.
-- During plan mode, proactively investigate the relevant code, tests, and branch structure as feedback arrives so the plan is grounded in findings rather than deferred until implementation.
-- Remote writes require explicit approval. Before pushing, posting or editing comments, resolving threads, or changing remote metadata, list every intended remote action. Show the branches and push method, and the exact text of any messages or replies. Obtain explicit approval before sending. Approval of implementation work alone does not authorize remote writes; changed actions or wording require renewed approval.
+- For multi-step work, ask for approval of the full planned scope before starting, including any commits, rebases, pushes, or destructive actions. Once explicitly approved, proceed without asking again for steps within that scope. Pause only if the scope changes or an unexpected risk appears.
+- In plan mode, check the relevant code, tests, and branches as feedback arrives so the plan rests on facts instead of waiting for implementation.
+- Remote writes require explicit approval. Before pushing, posting or editing comments, resolving threads, or changing remote metadata, list every planned remote action, including branches, push method, and the exact text of any messages or replies. Get explicit approval before sending. Approval for implementation does not cover remote writes, and any changed action or wording needs fresh approval.
+- Put reusable development guidance in the relevant skills first, then add repo-specific guidance to the repository.
+- Clearly label illustrative filenames and config examples so they are never confused with files actually in the checkout.
+- Prefer clear deliverable-and-scope catch-ups over repeated progress updates that obscure what is done, missing, or blocked.
 
 ## Search and shell safety
 
@@ -40,6 +44,7 @@
 - Match the surrounding comment and docstring density; don't pad concise code with longer comments than its neighbors.
 - Describe the current state of the code, not its history: no issue/ticket references, no "previously"/"other layer" call-outs. Point to a doc file instead when more context is needed.
 - Add `# Arrange` / `# Act` / `# Assert` comments to tests with non-trivial setup; omit them when the phases are already obvious.
+- Explain complex regex capture groups individually with consistent numbering, plus useful boundary examples not already covered by unit tests.
 
 ## Workspace Boundaries
 

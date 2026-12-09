@@ -6,6 +6,10 @@ This repository contains personal configuration for Fish, Neovim, tmux,
 Ghostty, Herdr, and related tools. These instructions apply to the whole
 repository.
 
+**This repository is public.** Never put internal, work-project, or
+domain-specific names, PR/issue numbers, URLs, or examples in this repository.
+Keep all skills, docs, and examples generic.
+
 When working in this dotfiles repository, reading `~/.config` (or
 `$XDG_CONFIG_HOME`) is authorized to inspect linked or adjacent tool
 configuration. Keep edits inside this checkout unless explicitly asked.
@@ -29,8 +33,8 @@ follow those links.
 
 ## Editing Conventions
 
-- For single-branch tasks, work in the main checkout by default. Use worktrees
-  for multi-branch tasks.
+- Use session-owned worktrees by default so the user's active main checkout
+  stays untouched.
 - Proactively commit verified, logically cohesive slices directly to `main`
   without waiting for review.
 - Prefer the smallest change that preserves the existing configuration style.

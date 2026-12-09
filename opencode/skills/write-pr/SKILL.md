@@ -12,7 +12,7 @@ Return the PR description in a fenced `markdown` code block (use a longer outer 
 ## Workflow
 
 1. Read the repository's `AGENTS.md`, contribution guidance, and relevant service documentation.
-2. Inspect the complete diff against the intended base branch (not only the latest commit) and read branch commits for the user-visible or operational reason for the change.
+2. Inspect the full diff against the intended base branch (not only the latest commit) and read branch commits for the user-visible or operational reason for the change.
 3. Check related issues, PRs, review discussions, and stacked-branch relationships (using `gh` when GitHub context is available).
 4. Gather actual tests run, results, benchmarks, screenshots, migrations, manual checks, and known limitations.
 5. Never invent a test result, benchmark, screenshot, link, issue relationship, implementation detail, or observation. When evidence is missing, write a useful suggested QA step or ask for the missing fact instead of presenting it as completed.
@@ -20,11 +20,11 @@ Return the PR description in a fenced `markdown` code block (use a longer outer 
 
 ## Title
 
-Use a concise conventional-style title when the scope is clear: `<type>(<scope>): <imperative or descriptive change>` (common types: `feat`, `fix`, `test`, `refactor`, `chore`). Keep it specific to the meaningful change, and preserve an accurate existing title unless asked for alternatives.
+Use a concise conventional-style title when the scope is clear: `<type>(<scope>): <imperative or descriptive change>` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`, `perf`, `style`). Keep it specific to the meaningful change, and preserve an accurate existing title unless asked for alternatives.
 
 ## Description Shape
 
-Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history.
+Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history. Put one-time rollout sequences and transition notes in the PR description; keep repo docs focused on current setup, operation, and ongoing safety rules.
 
 ```markdown
 <Optional: stack note ("This should be stacked on top of #<number>.") or brief context/why.>
@@ -50,6 +50,7 @@ Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `
 - Avoid semicolons; use separate sentences or commas instead.
 - Cut LLM filler and stock phrases ("comprehensive", "robust", "seamless", "leverages", "ensures", "in order to", "it should be noted"); state concrete behavior or results instead.
 - Explain why a change is needed before low-level details when the reason is not obvious.
+- Justify dependency minimum versions with evidence of when the needed feature shipped; do not cite an unrelated patch fix.
 - Use first person occasionally for design reasoning ("I chose...", "I initially tried...") without forcing it everywhere.
 - Be candid about uncertainty, limitations, and follow-up work; keep informal phrasing when clear, but avoid jokes that obscure the technical point.
 - Keep nested bullets shallow; use code blocks for commands, representative inputs, error messages, or focused examples.

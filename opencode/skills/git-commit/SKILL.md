@@ -6,34 +6,34 @@ compatibility: Requires Git (`git`).
 
 # Smart Commit
 
-Turn the current working-tree changes into a clear, reviewable sequence of checkpoints as conventional Git commits. Stage one genuine work slice at a time, then let the user review the handoff and create the commit.
+Turn working-tree changes into a clear, reviewable sequence of conventional Git commits. Stage one logical slice at a time, then let the user review the handoff and create the commit.
 
 ## Workflow
 
-1. Inspect all staged and unstaged changes. Identify the cohesive slices of work that belong in separate commits.
-   - Use genuine, independently understandable work slices. Do not split changes into overly granular commits merely because they can be separated.
-   - Keep the repository in a consistent state after each proposed commit.
-   - Make the sequence tell the story of the completed work.
-2. Select the next slice and stage all files and relevant subsets or hunks that belong to it.
-   - Include the complete slice, including its tests and documentation when applicable.
-   - Use partial-file staging when a file contains changes for more than one slice.
-   - Review the staged diff and confirm that it contains the intended slice and no unrelated changes.
-3. Present a concise review handoff:
+1. Inspect all staged and unstaged changes and identify the cohesive slices that belong in separate commits.
+   - Use real, independently understandable slices. Do not split changes into tiny commits just because they can be separated.
+   - Keep the repo in a working, consistent state after each proposed commit.
+   - Order the sequence so it tells the story of the completed work.
+2. Pick the next slice and stage every file or hunk that belongs to it.
+   - Include the whole slice, with its tests and docs when applicable.
+   - Use partial-file staging when one file holds changes for more than one slice.
+   - Review the staged diff to confirm it has only the intended slice and no unrelated changes.
+3. Present a short review handoff:
    - `Commit`: conventional title based only on the staged diff.
-   - `Summary`: what changed and why it was necessary.
-   - `Deferred`: relevant out-of-scope work and the later slice that resolves it. Omit when none.
-   - The summary is reviewer context, not the optional commit body. Base it on the staged diff; use remaining changes only to place deferred work in the review line.
+   - `Summary`: what changed and why.
+   - `Deferred`: related out-of-scope work and the later slice that handles it. Omit when none.
+   - The summary is reviewer context, not the optional commit body. Base it on the staged diff; use remaining changes only to note deferred work.
 4. Ask the user to review the handoff and create the commit.
-   - Never run `git commit`. The user must create every commit unless explicitly delegated to you.
-   - Stop and wait for the user after presenting the complete handoff.
-5. After the user creates the commit, inspect the remaining changes and return to Step 2. Continue until no pending changes remain.
+   - Never run `git commit`. The user creates every commit unless explicitly delegated to you.
+   - Stop and wait for the user after presenting the full handoff.
+5. After the user commits, inspect the remaining changes and repeat from Step 2 until nothing is left.
 
 ## General Guidelines
 
-- Do not add advertisements or promotional footers.
-- Avoid vague titles such as "update" or "fix stuff".
+- Do not add ads or promotional footers.
+- Avoid vague titles like "update" or "fix stuff".
 - Avoid overly long or unfocused titles.
-- Avoid excessive detail in body bullet points.
+- Keep body bullet points brief and high-level.
 
 ## Commit Message Format
 
@@ -46,11 +46,11 @@ Turn the current working-tree changes into a clear, reviewable sequence of check
 ```
 
 - Title: lowercase, no period, max 50 characters
-- Scope: optional, feature affected
-- Body: optional if commit is straightforward + self-explanatory
-- Body: must explain _why_ (not just _what_), can be in prose or bullet points (concise and high-level)
-- Body: must disclaim breaking changes if applicable
-- Body: should include issue references if applicable
+- Scope: optional, area affected
+- Body: optional if the commit is self-explanatory
+- Body: explain _why_ (not just _what_), in short prose or bullet points
+- Body: note breaking changes if applicable
+- Body: include issue references if applicable
 
 ### Allowed Types
 
@@ -58,9 +58,11 @@ Turn the current working-tree changes into a clear, reviewable sequence of check
 | -------- | ------------------------------------- |
 | feat     | New feature                           |
 | fix      | Bug fix                               |
-| chore    | Maintenance (tooling, deps)           |
-| docs     | Documentation changes                 |
 | refactor | Code restructure (no behavior change) |
-| test     | Adding or refactoring tests           |
-| style    | Code formatting (no logic change)     |
+| test     | Adding or updating tests              |
+| docs     | Documentation changes                 |
+| chore    | Maintenance (tooling, deps)           |
+| build    | Build system or external dependencies |
+| ci       | CI configuration and scripts          |
 | perf     | Performance improvements              |
+| style    | Code formatting (no logic change)     |
