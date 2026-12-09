@@ -1,0 +1,13 @@
+*
+!.gitignore
+!gh.fish
+!fx.fish
+!podman.fish
+!dagger.fish
+!mise.fish
+!lxc.fish
+!temporal.fish
+!docker.fish
+!kubectl.fish
+!orbctl.fish
+!herdr.fish

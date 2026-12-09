@@ -1,0 +1,68 @@
+---
+name: write-pr
+description: Draft GitHub pull request titles and descriptions in CJ Rosales's evidence-first style. Use when writing, revising, or reviewing a PR description, especially when the user asks to write a PR, summarize a branch, or prepare a PR for GitHub.
+---
+
+# Write PRs
+
+Write PR titles and descriptions in a direct, conversational, technically specific, evidence-first style that reads like a useful explanation to a reviewer rather than release notes or marketing copy.
+
+Return the PR description in a fenced `markdown` code block (use a longer outer fence if it contains inner code blocks), keeping the title and commentary outside the block.
+
+## Workflow
+
+1. Read the repository's `AGENTS.md`, contribution guidance, and relevant service documentation.
+2. Inspect the complete diff against the intended base branch (not only the latest commit) and read branch commits for the user-visible or operational reason for the change.
+3. Check related issues, PRs, review discussions, and stacked-branch relationships (using `gh` when GitHub context is available).
+4. Gather actual tests run, results, benchmarks, screenshots, migrations, manual checks, and known limitations.
+5. Never invent a test result, benchmark, screenshot, link, issue relationship, implementation detail, or observation. When evidence is missing, write a useful suggested QA step or ask for the missing fact instead of presenting it as completed.
+6. When asked to create or update a GitHub PR, draft and inspect the content first, then run `gh` only after the user explicitly requests the GitHub action. Drafting a PR never authorizes creating or editing one.
+
+## Title
+
+Use a concise conventional-style title when the scope is clear: `<type>(<scope>): <imperative or descriptive change>` (common types: `feat`, `fix`, `test`, `refactor`, `chore`). Keep it specific to the meaningful change, and preserve an accurate existing title unless asked for alternatives.
+
+## Description Shape
+
+Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history.
+
+```markdown
+<Optional: stack note ("This should be stacked on top of #<number>.") or brief context/why.>
+
+# Summary <!-- Optional: include only when motivation, architecture, or tradeoffs need explanation -->
+
+<What changed, how it solves the problem, and key decisions or tradeoffs.>
+
+# Done
+
+- <specific completed change>
+- <tests, migrations, or supporting changes>
+
+# QA
+
+- Run `<command>`. <Concise expected outcome.>
+- <Manual check, benchmark, or material limitation, if relevant.>
+```
+
+## Voice and Detail
+
+- Use plain, direct, short sentences and familiar words; keep small changes small (a cleanup does not need an essay).
+- Avoid semicolons; use separate sentences or commas instead.
+- Cut LLM filler and stock phrases ("comprehensive", "robust", "seamless", "leverages", "ensures", "in order to", "it should be noted"); state concrete behavior or results instead.
+- Explain why a change is needed before low-level details when the reason is not obvious.
+- Use first person occasionally for design reasoning ("I chose...", "I initially tried...") without forcing it everywhere.
+- Be candid about uncertainty, limitations, and follow-up work; keep informal phrasing when clear, but avoid jokes that obscure the technical point.
+- Keep nested bullets shallow; use code blocks for commands, representative inputs, error messages, or focused examples.
+- Link related PRs, issues, docs, discussions, and references when available; include tables, `<details>`, screenshots, or benchmarks only when they clarify a meaningful result or decision.
+
+## QA Rules
+
+- Prefer repository tasks (`task unit`, `task integration`, `task test`, `task lint`, `task format`) when they cover the change.
+- Lead with what QA can run: concrete commands or complete manual procedures (with prerequisites, setup, inputs, and assertions when needed) plus expected outcomes (e.g., "all tests should pass", exit status, CLI output, schema shape, workflow state, measurable behavior). Never write results-only statements like "tests passed" or speculative unperformed procedures.
+- Keep QA proportional: prefer one main repository test command and a focused command only when it adds value; do not list every covered behavior separately. Give exact runnable commands for targeted test paths rather than only naming files.
+- Use "Run..." for reviewer checks. Include actual results only when they add useful evidence (benchmarks, observed state); omit routine test pass counts since they go stale.
+- Distinguish automated evidence from manual verification and completed checks from suggested ones.
+- Never leave reviewers to build fixtures, scripts, or complex test repos—add automated regression tests instead.
+- Inspect existing tests before claiming coverage; distinguish checks covering changed behavior from nearby/unchanged checks, and call out missing coverage.
+- Note material failures, environmental requirements, and expensive checks without adding generic notes about unrun checks.
+- For performance work, report before/after measurements with workload and limitations; do not generalize from a narrow benchmark.

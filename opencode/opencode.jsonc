@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "~/.config/opencode/memory.md"
+  ],
+  // Default model is set per host in opencode/machines/ (dotfiles repository).
+  "agents": {
+    "build": {
+      "mode": "primary"
+    },
+    "plan": {
+      "mode": "primary"
+    }
+  },
+  "compaction": {
+    "auto": true,
+    "buffer": "80%"
+  },
+  "plugins": [
+    "@dietrichgebert/ponytail@5.3.3"
+  ]
+}

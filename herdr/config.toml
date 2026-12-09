@@ -1,0 +1,38 @@
+onboarding = false
+
+[theme]
+name = "terminal"
+
+[terminal]
+default_shell = "fish"
+
+[keys]
+next_tab = ["prefix+n", "prefix+ctrl+n"]
+previous_tab = ["prefix+p", "prefix+ctrl+p"]
+previous_workspace = "prefix+("
+next_workspace = "prefix+)"
+previous_agent = ["prefix+;", "prefix+ctrl+;"]
+next_agent = ["prefix+'", "prefix+ctrl+'"]
+
+[[keys.command]]
+key = "prefix+alt+r"
+type = "popup"
+command = "tuicr"
+width = "85%"
+height = "85%"
+
+[[keys.command]]
+key = "prefix+alt+y"
+type = "popup"
+command = "yazi"
+width = "85%"
+height = "85%"
+
+[ui]
+prompt_new_tab_name = false
+sidebar_start_collapsed = true
+sidebar_collapsed_mode = "hidden"
+status_indicators = "symbols"
+
+[ui.toast]
+delivery = "system"
