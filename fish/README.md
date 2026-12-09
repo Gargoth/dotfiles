@@ -1,159 +1,115 @@
 # Fish User Guide
 
-This directory contains the Fish configuration and its autoloaded functions.
-[Home Manager](../home.nix) defines the installed packages and links the
-configuration. The [setup script](../ubuntu_setup.sh) targets Ubuntu 26.04 on
-x86_64. Individual helpers have different prerequisites and platform limits; a
-missing optional CLI does not mean the Fish configuration is broken.
+Fish config and autoloaded functions. [Home Manager](../home.nix) installs
+packages and links this directory; [`../ubuntu_setup.sh`](../ubuntu_setup.sh)
+targets x86_64 Ubuntu 26.04. Missing optional CLIs only affect the helpers that
+need them. Start a new Fish shell after activating changes.
 
-## Configuration Layers
-
-- `functions/` contains autoloaded public commands and internal helpers.
-- `conf.d/` contains environment setup, interactive integrations,
-  abbreviations, and prompt behavior.
-- `completions/` contains small loaders that ask installed CLIs to generate
-  their Fish completions.
-
-Start a new Fish shell after activation.
+- `functions/` -- autoloaded commands and internal helpers
+- `conf.d/` -- startup environment, integrations, abbreviations, and prompt
+- `completions/` -- loaders that generate completions from installed CLIs
 
 ## Prompt and text expansions
 
-The configuration provides its own prompt and vi-mode text expansions. In insert
-mode, `...` expands to `../..` (and further dots add `/..`), `!!` recalls the
-last command, and `!$` recalls its last argument. In default key bindings these
-expansions use the default mode instead. The prompt shows the current path,
-Git status, virtual environment, command duration, and command failure status.
-Git root detection is synchronous; Git status is refreshed asynchronously.
+The prompt shows path, Git status (checked after a synchronous Git root check,
+then refreshed in the background), virtual environment, command duration, and
+failure status. In vi insert mode (or default mode with default bindings),
+`...` expands to `../..` (extra dots add `/..`), `!!` recalls the last command,
+and `!$` recalls its last argument.
 
-Existing `hydro_*` settings must be renamed to `dotfiles_prompt_*` (for example,
-`hydro_ignored_git_paths` becomes `dotfiles_prompt_ignored_git_paths`). Remove
-old universal variables with `set --erase --universal <old-name>` after migrating
-them. Some colors, prefixes, and multiline mode are set by the startup snippet;
-override those after startup, such as in `config.fish`. Restart Fish after
-updating the configuration so old event handlers and bindings are not retained.
-See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution.
+Rename old `hydro_*` settings to `dotfiles_prompt_*` and erase old universal
+variables with `set --erase --universal <old-name>`. Override startup colors,
+prefixes, or multiline mode in `config.fish`, and restart Fish after updates so
+old handlers are cleared. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Run the isolated prompt and expansion checks from the repository root with
-`python3 fish/tests/test_prompt_and_expansions.py` (requires Python 3, Fish,
-and Git).
+Test from the repo root (needs Python 3, Fish, Git):
+`python3 fish/tests/test_prompt_and_expansions.py`.
 
 ## Navigation and Neovim
 
 | Command | Behavior |
 | --- | --- |
-| `repos [directory]` | Change to `$HOME/repos` or a child path. |
-| `config [path]` | Change to `$HOME/repos/dotfiles` or a child path. |
-| `dfzf` | Choose a file with `fzf --tmux` and enter its parent directory. |
+| `repos [directory]` | Jump to `$HOME/repos` or a subfolder. |
+| `config [path]` | Jump to `$HOME/repos/dotfiles` or a subfolder. |
+| `dfzf` | Pick a file with `fzf --tmux` and cd to its folder. |
 
-See [`nvim/docs/keybindings.md`](../nvim/docs/keybindings.md) and
-[`nvim/docs/workflows.md`](../nvim/docs/workflows.md) for editor usage.
+See Neovim [keybindings](../nvim/docs/keybindings.md) and
+[workflows](../nvim/docs/workflows.md).
 
-## Git and Review Helpers
+## Git and review helpers
 
-| Command | Behavior | Warning |
+| Command | Behavior | Notes and warnings |
 | --- | --- | --- |
-| `gd1` | Show the latest commit against its parent, matching `preparebranchreview`. | Committed changes only; local changes are excluded. |
-| `gdpr [base-ref]` | Show `HEAD` against `origin/HEAD`, falling back to `origin/main`, matching `prepareprreview`. | Does not fetch; local changes are excluded. |
-| `git_stats [git-log-args...]` | Print chronological commit statistics. | Requires `awk`; output parsing expects Git’s English shortstat format. |
-| `gh-starred` | List GitHub starred repositories. | Requires authenticated `gh`; no pagination is requested. |
-| `gsw [query]` | Select and switch to a local branch with fzf. | Does not fetch. |
-| `gch` | Select a remote-tracking branch and switch to or create its local tracking branch. | Does not fetch. |
-| `cleangitbranch` | Select local branches and force-delete them. | Can delete unmerged branches; checked-out worktree branches are excluded. |
-| `gri [count]` | Interactive rebase the last count commits, defaulting to one. | Rewrites history and may update related refs. |
-| `temp [count]` | Create and switch to `temp`, then mixed-reset the last count commits (default: one). | Requires a clean tree, a named branch, and no existing `temp`; changes become unstaged and newly added files may become untracked. Accepts zero. |
-| `tempstack` | Prepare the current stack layer on `temp`, stopping at the nearest older local branch tip on first-parent history. | Has the same requirements and effects as `temp`; fails without an older local branch tip. |
+| `gd1` | Diff latest commit against its parent. | Committed changes only. |
+| `gdpr [base-ref]` | Diff `HEAD` against `origin/HEAD` (fallback `origin/main`). | Does not fetch; committed changes only. |
+| `git_stats [git-log-args...]` | Print commit stats over time. | Needs `awk` and English Git output. |
+| `gh-starred` | List starred GitHub repos. | Needs logged-in `gh`; no pagination. |
+| `gsw [query]` | Pick and switch to a local branch with fzf. | Does not fetch. |
+| `gch` | Pick a remote branch and switch to or create a local tracking branch. | Does not fetch. |
+| `cleangitbranch` | Pick local branches and force-delete them. | **Destructive:** can delete unmerged branches; skips checked-out worktree branches. |
+| `gri [count]` | Interactive rebase of the last `count` commits (default 1). | Rewrites history and may update related refs. |
+| `temp [count]` | Create `temp` and mixed-reset the last `count` commits (default 1; accepts 0). | Needs a clean tree, named branch, and no `temp` branch. Changes become unstaged and new files untracked. |
+| `tempstack` | Like `temp`, resetting to the nearest older local branch tip on first-parent history. | Same requirements/effects as `temp`; fails if none exists. |
 
 ### Review preparation
 
-These commands change Git state. Start on a named branch with a clean tree and
-no existing `temp` branch:
+Start on a named branch with a clean tree and no existing `temp` branch:
 
 ```fish
 preparebranchreview  # review the last commit
-prepareprreview      # review against the local remote default branch
+prepareprreview      # review against the local remote default branch (no fetch)
 tempstack            # review commits above the nearest older local branch tip
 ```
 
-They create `temp` and mixed-reset commits without changing the original branch.
-They do not fetch; `prepareprreview` compares with the local remote default
-branch. Afterward, inspect `git status` and `git diff`; new files can become
-untracked.
+These create `temp` and mixed-reset commits without changing your original
+branch; inspect `git status` and `git diff` afterward (new files may become
+untracked). When finished, run `cleantemp`.
 
-When finished, run:
+**Destructive:** `cleantemp` deletes tracked changes and untracked files without
+asking, and prompts only before removing commits unique to `temp`. Save
+anything you need first; do not use it as general cleanup.
 
-```fish
-cleantemp
-```
-
-`cleantemp` discards tracked changes and untracked files without confirmation.
-It asks before removing commits unique to `temp`. Save anything you need first;
-do not use it as general cleanup.
-
-Run the disposable Git repository checks for `tempstack` from the repository
-root with `python3 fish/tests/test_tempstack.py` (requires Python 3 and Fish).
+Test `tempstack` from the repo root (needs Python 3, Fish):
+`python3 fish/tests/test_tempstack.py`.
 
 ### Commit helpers
 
-`gac` stages with `git add .` and commits; `gca` amends without staging; `gaca`
-stages and amends. The amend helpers rewrite history.
+`gac` runs `git add .` and commits; `gca` amends without staging; `gaca` stages
+and amends. Amend helpers rewrite history.
 
-### Node versions
+## Project tools
 
-Use mise for project-specific Node.js versions:
-
-```fish
-mise use node@22
-mise ls
-```
-
-`mise use` writes the project tool selection to `mise.toml`. See `mise help`
-for the complete command surface.
-
-### Python projects
-
-Use uv to manage project environments and run tools without activating a shell
-environment:
-
-```fish
-uv sync
-uv run pytest
-```
-
-Fish does not automatically activate a project's `.venv`.
+- **Node.js (mise):** `mise use node@22` (writes `mise.toml`) and `mise ls`
+  (see `mise help`).
+- **Python (uv):** `uv sync` and `uv run pytest`. Fish does not auto-activate
+  `.venv`.
 
 ## Abbreviations
 
-The abbreviations in [`conf.d/abbreviations.fish`](conf.d/abbreviations.fish)
-expand interactively; the Multipass abbreviation is available only when
-Multipass is installed.
+Defined in [`conf.d/abbreviations.fish`](conf.d/abbreviations.fish) (Multipass
+abbreviations load only when Multipass is installed).
 
-`tmks` terminates every session on the selected tmux server. `hda` attaches to
-the running or recent Herdr session, and `hdks` stops the running Herdr server
-and its panes.
+- `tmks` kills every session on the selected tmux server.
+- `hda` attaches to the running or recent Herdr session.
+- `hdks` stops the running Herdr server and all its panes.
 
-## System and External Tools
+## System and external tools
 
-| Command | Prerequisites and effects |
+| Command | Requirements and behavior |
 | --- | --- |
-| `caffeinate` | Prevents sleep until Ctrl+C. On macOS it blocks idle, display, and disk sleep (closed-lid sleep still happens); on Linux it inhibits the lid switch through `systemd-inhibit` and, on GNOME, turns the display off via `org.gnome.Mutter.DisplayConfig` while the lid is closed. |
-| `hd` | Requires `herdr`; starts a new Herdr workspace in the current directory (focusing it in place when already inside Herdr, or starting/attaching to the server otherwise). |
-| `mp-mount <instance> <path>` | Requires Multipass, SSHFS, and an RSA or Ed25519 key pair; adds the public key to the guest and mounts `/`. |
-| `theme` | Uses fzf to write Ghostty theme markers under the XDG config directory. |
+| `caffeinate` | Prevents sleep until `Ctrl+C`. macOS blocks idle, display, and disk sleep (not closed-lid sleep). Linux uses `systemd-inhibit` for the lid switch and, on GNOME, turns the display off via `org.gnome.Mutter.DisplayConfig` while closed. |
+| `hd` | Needs `herdr`. Opens a Herdr workspace in the current folder (focusing it if already in Herdr, or starting/attaching otherwise). |
+| `mp-mount <instance> <path>` | Needs Multipass, SSHFS, and an RSA/Ed25519 key. Adds the public key to the `ubuntu` guest and mounts `/`. Unmount with `umount <path>` or `fusermount -u <path>`. |
+| `theme` | Uses fzf to write Ghostty theme markers under `$XDG_CONFIG_HOME`. |
 
-`mp-mount` assumes the guest user is `ubuntu`. Unmount its filesystem with
-`umount <path>` or `fusermount -u <path>`.
+## Startup and integrations
 
-## Automatic Integrations
+Startup loads the Nix daemon environment if present, then prepends the Nix user
+profile, system profile, and `~/.local/bin` before initializing Atuin and mise.
+Paths are not saved as universal variables and do not mask system `nix.fish`,
+so nested shells can duplicate paths and Nix profiles can shadow tools from
+`nix shell` or `nix develop`. Python environments are not auto-activated.
+Optional integrations and completions load only when their CLIs are installed.
 
-Startup loads the Nix daemon environment when available, then adds Nix profiles
-and `~/.local/bin` before initializing Atuin and mise. The user profile takes
-precedence over the system profile and `~/.local/bin`. Fish does not save these
-paths as universal variables or mask the system `nix.fish`; nested shells can
-duplicate paths, and Nix profiles can override tools from `nix shell` or
-`nix develop`. Fish does not activate Python environments automatically.
-
-Optional integrations and generated completions load only when their CLIs are
-installed. Fish vi-mode and the local text expansions provide editing behavior.
-
-Run the isolated startup checks with `python3 fish/tests/test_startup.py`
-(requires Python 3 and Fish).
+Test startup from the repo root (needs Python 3, Fish):
+`python3 fish/tests/test_startup.py`.
