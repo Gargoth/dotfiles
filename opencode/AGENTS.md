@@ -28,9 +28,12 @@
 ## Subagent Delegation Rules
 
 - **Plan delegation explicitly**: Every implementation plan must identify which steps will use subagents, their responsibilities, and which tasks can run in parallel.
-- **Be proactive**: Delegate focused exploration, independent implementation tasks, and review without waiting to be asked. Keep overlapping edits coordinated. If delegation would add no value, briefly explain why.
+- **Architect / worker split**: Keep architecture, subtle/tricky core logic, and tiny single-file edits in the primary session. Delegate bounded, well-specified work (research, mechanical multi-file edits, boilerplate, specified tests, doc updates) to `@explore` or `@general` when large enough to save tokens. Keep overlapping edits coordinated, and briefly note when delegation adds no value.
+- **Direct subagents with specific briefs**: Because subagents run on cheaper models with fresh context, give concrete instructions (exact file paths, symbols/signatures, invariants, edge cases, non-goals, local patterns to match, and exact verification commands) so they execute the primary model's design rather than inventing their own.
 - **Context Protection**: Never perform broad codebase searches, deep documentation research, or multi-file test debugging directly in the main session. Delegate these to subagents to keep the main context window clean.
 - **Exploration**: When locating files, tracing dependencies, or understanding unfamiliar modules, MUST use the `@explore` subagent.
+- **Verification**: Have `@general` run the specified checks on its own edits and report exact commands run, exit status, and only relevant failure lines (never claim unexecuted checks passed). For primary-session edits, delegate slow or verbose checks (full test suites, builds, typechecks, failure triage) to `@general`, and keep quick, low-output checks in the primary session.
+- **Diff Review**: After a subagent edits code, inspect `git diff` directly (not only its prose summary) before accepting; fix small polish directly or send one targeted follow-up.
 - **Code Review**: Before concluding any multi-file implementation, proactively invoke the `@general` subagent for a read-only review of bugs and edge cases.
 - **Parallel Execution**: When investigating multiple independent components or errors, spawn multiple subagents simultaneously in a single turn.
 
