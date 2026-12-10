@@ -24,7 +24,7 @@ Use a concise conventional-style title when the scope is clear: `<type>(<scope>)
 
 ## Description Shape
 
-Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history. Put one-time rollout sequences and transition notes in the PR description; keep repo docs focused on current setup, operation, and ongoing safety rules.
+Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history. When tests make up a large share of a PR's diff, add a short line near the top showing the production vs. test line split (for example, `Diff size: ~500 prod/migration lines, ~1,100 test lines.`) so reviewers are not put off by the headline count. Put one-time rollout sequences and transition notes in the PR description; keep repo docs focused on current setup, operation, and ongoing safety rules.
 
 ```markdown
 <Optional: stack note ("This should be stacked on top of #<number>.") or brief context/why.>

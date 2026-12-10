@@ -3,6 +3,7 @@
 ## Core rule: keep changes small, simple, and concise
 
 - Default to the smallest, simplest, most concise change that solves the task. Avoid unnecessary abstractions, boilerplate, verbosity, or speculative work.
+- Actively look for ways to reduce total line count during planning, implementation, and reviews: drop dead or throwaway code, cut redundant test scaffolding, merge overlapping tests, and keep helpers compact without losing real behavior or coverage.
 - Keep diffs, docs, comments, and tests tight; write tests only for concrete, project-owned behavior or realistic defects.
 - Write skills, docs, and replies in plain, simple English and avoid jargon. Keep technical detail, just explain it simply (and unpack unfamiliar infrastructure into concrete actions).
 
