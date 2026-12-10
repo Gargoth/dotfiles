@@ -5,13 +5,14 @@
 - Default to the smallest, simplest, most concise change that solves the task. Avoid unnecessary abstractions, boilerplate, verbosity, or speculative work.
 - Actively look for ways to reduce total line count during planning, implementation, and reviews: drop dead or throwaway code, cut redundant test scaffolding, merge overlapping tests, and keep helpers compact without losing real behavior or coverage.
 - Keep diffs, docs, comments, and tests tight; write tests only for concrete, project-owned behavior or realistic defects.
-- Write skills, docs, and replies in plain, simple English and avoid jargon. Keep technical detail, just explain it simply (and unpack unfamiliar infrastructure into concrete actions).
+- Write skills, docs, PRs, and replies in plain, simple English and avoid jargon. Keep technical detail, just explain it simply (and unpack unfamiliar infrastructure into concrete actions).
 
 ## Workflow and Git
 
 - Leave the user's active main checkout untouched. Proactively use session-owned worktrees (`herdr worktree create`, `herdr worktree list`, `herdr worktree remove` when `HERDR_ENV=1`, else `git worktree`) instead of switching, stashing, or editing the main checkout. Before worktree tasks, check for stale worktrees and report any found. Clean up worktrees you create after their work is committed and verified. Leave pre-existing worktrees alone, and do not force-remove worktrees with uncommitted changes.
 - If a clean main checkout holds a branch needed in a task worktree, temporarily detach it at its current commit without asking; restore its original branch after removing the task worktree. If the main checkout is not clean, pause and ask.
 - The exact local branch `temp` is disposable; run `cleantemp` when it is present, after verifying the command does not discard other work. Do not apply this rule to similarly named branches.
+- When working with stacked PRs, use `gh stack` commands (for example `gh stack rebase`, `gh stack push`, `gh stack submit`, `gh stack sync`) instead of raw `git push` or manual branch-by-branch rebasing.
 - For multi-step work, ask for approval of the full planned scope before starting, including any commits, rebases, pushes, or destructive actions. Once explicitly approved, proceed without asking again for steps within that scope. Pause only if the scope changes or an unexpected risk appears.
 - In plan mode, check the relevant code, tests, and branches as feedback arrives so the plan rests on facts instead of waiting for implementation.
 - Remote writes require explicit approval. Before pushing, posting or editing comments, resolving threads, or changing remote metadata, list every planned remote action, including branches, push method, and the exact text of any messages or replies. Get explicit approval before sending. Approval for implementation does not cover remote writes, and any changed action or wording needs fresh approval.
