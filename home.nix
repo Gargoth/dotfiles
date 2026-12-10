@@ -51,7 +51,7 @@ in
     pipx
     bun
     nodejs
-    volta
+    pnpm
     mise
     neovim
     go
