@@ -65,6 +65,7 @@ in
     xh
     watch
     fish
+    tree-sitter
   ] ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
     gcc
     gnumake
