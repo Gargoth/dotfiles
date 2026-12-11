@@ -16,6 +16,7 @@
 - For multi-step work, ask for approval of the full planned scope before starting, including any commits, rebases, pushes, or destructive actions. Once explicitly approved, proceed without asking again for steps within that scope. Pause only if the scope changes or an unexpected risk appears.
 - In plan mode, check the relevant code, tests, and branches as feedback arrives so the plan rests on facts instead of waiting for implementation.
 - Remote writes require explicit approval. Before pushing, posting or editing comments, resolving threads, or changing remote metadata, list every planned remote action, including branches, push method, and the exact text of any messages or replies. Get explicit approval before sending. Approval for implementation does not cover remote writes, and any changed action or wording needs fresh approval.
+- Jira: reading any ticket is allowed; writing (comments, edits, transitions, etc.) is only allowed on tickets assigned to the current user (verify assignee against `atlassianUserInfo` before any write, in addition to getting explicit approval for remote writes).
 - Put reusable development guidance in the relevant skills first, then add repo-specific guidance to the repository.
 - Clearly label illustrative filenames and config examples so they are never confused with files actually in the checkout.
 - Prefer clear deliverable-and-scope catch-ups over repeated progress updates that obscure what is done, missing, or blocked.
