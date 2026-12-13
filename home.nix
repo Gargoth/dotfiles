@@ -77,6 +77,7 @@ in
     source = link name;
   }) // {
     "herdr/config.toml".source = link "herdr/config.toml";
+    "herdr/scripts".source = link "herdr/scripts";
     "opencode/opencode.json".source = link opencodeModelFile;
     "tmux-plugins.conf".text = lib.concatMapStrings
       (plugin: ''run-shell "${plugin.rtp}"'' + "\n")

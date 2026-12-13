@@ -9,10 +9,21 @@ default_shell = "fish"
 [keys]
 next_tab = ["prefix+n", "prefix+ctrl+n"]
 previous_tab = ["prefix+p", "prefix+ctrl+p"]
-previous_workspace = "prefix+("
-next_workspace = "prefix+)"
 previous_agent = ["prefix+;", "prefix+ctrl+;"]
 next_agent = ["prefix+'", "prefix+ctrl+'"]
+open_worktree = "prefix+shift+o"
+
+[[keys.command]]
+key = "ctrl+("
+type = "shell"
+command = "~/.config/herdr/scripts/space-nav.sh --prev"
+description = "previous top-level space"
+
+[[keys.command]]
+key = "ctrl+)"
+type = "shell"
+command = "~/.config/herdr/scripts/space-nav.sh --next"
+description = "next top-level space"
 
 [[keys.command]]
 key = "prefix+alt+r"
@@ -33,6 +44,9 @@ prompt_new_tab_name = false
 sidebar_start_collapsed = true
 sidebar_collapsed_mode = "hidden"
 status_indicators = "symbols"
+tab_bar_right = [
+  { type = "command", command = '''"$HERDR_BIN_PATH" workspace get "$HERDR_ACTIVE_WORKSPACE_ID" | jq -r '.result.workspace | if .worktree.is_linked_worktree then "\(.worktree.repo_name)/\(.label)" else .label end' ''', interval_seconds = 1, timeout_seconds = 1 },
+]
 
 [ui.toast]
 delivery = "system"
