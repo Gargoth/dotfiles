@@ -19,7 +19,9 @@ Gather read-only data in parallel:
 
 Write the report:
 
-- Deduplicate overlapping Jira tickets and GitHub PRs into single bullets, keeping ticket keys and PR links/numbers inline when helpful.
+- Deduplicate overlapping Jira tickets and GitHub PRs into single bullets, keeping ticket keys and PR links inline when helpful.
+- Format GitHub PRs and issues as Markdown links with full URLs: `[#123](https://github.com/org/repo/pull/123)` (or `/issues/123`) for the current/primary repo, `[other-repo #123](https://github.com/org/other-repo/pull/123)` for other repos, and `[name](https://...)` for standalone repos or docs.
+- Group related PRs or tasks under a short parent bullet with nested sub-bullets when helpful.
 - Match CJ's writing style: plain, direct, concise English; concrete outcomes; no bold prefixes, no trailing periods, no filler ("comprehensive", "leveraged", "ensured").
 - Never invent work, blockers, or TODOs; use `- (none)` when a section is empty.
 - Do not modify any files, Jira tickets, or GitHub items.
