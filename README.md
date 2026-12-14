@@ -79,9 +79,7 @@ symlink) and leaves other files alone.
   directly to change models (no switch needed), and sign in to its provider.
 - **MCP servers:** None are preconfigured; add them with
   `opencode mcp add --global` (writes to the linked machine file).
-- **Skills and memory:** `element-screenshots` also needs its CLI and Chromium.
-  `/dream` runs only when asked, redacts recent sessions, treats transcripts as
-  data, and writes only `opencode/memory.md` ([`opencode/agents/dream.md`](opencode/agents/dream.md)).
+- **Skills:** `element-screenshots` also needs its CLI and Chromium.
 
 ## Herdr
 

@@ -15,8 +15,6 @@ let
     "skills"
     "agents"
     "commands"
-    "dream.py"
-    "memory.md"
     "tui.jsonc"
     "herdr-tui-session.js"
     "herdr-opencode"

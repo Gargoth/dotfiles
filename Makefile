@@ -11,13 +11,13 @@ test:
 	bash tests/ubuntu_setup_test.sh
 
 lint:
-	$(UV) run ruff check tests fish/tests opencode/dream.py
+	$(UV) run ruff check tests fish/tests
 
 format:
-	$(UV) run ruff format tests fish/tests opencode/dream.py
+	$(UV) run ruff format tests fish/tests
 
 format-check:
-	$(UV) run ruff format --check tests fish/tests opencode/dream.py
+	$(UV) run ruff format --check tests fish/tests
 
 typecheck:
 	$(UV) run ty check

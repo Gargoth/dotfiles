@@ -57,14 +57,17 @@
 
 - Treat the directory where the session starts as the workspace boundary.
 - Do not read outside the workspace unless the user explicitly authorizes a specific path. That authorization is read-only unless stated otherwise.
-- Invoking `/dream` authorizes its collector to read recent sessions across projects and the `dream` agent to read `~/.config/opencode/memory.md`, its adjacent `AGENTS.md`, and relevant skills, and to update `memory.md` only, including their resolved paths.
+- `~/.config/opencode` (or `$XDG_CONFIG_HOME/opencode`) and `~/repos/dotfiles` are always authorized for reading and editing from any workspace.
 - Do not install system packages or modify system configuration.
 - Project Workshops may be launched and used for development and checks, including installing tools inside their isolated environments and creating their runtime state outside the workspace. Do not change host system packages or configuration.
-- Do not modify global configuration, caches, tool installations, or other external files unless the user explicitly grants permission for that specific action.
+- Do not modify other global configuration, caches, tool installations, or external files unless the user explicitly grants permission for that specific action.
 - Keep dependencies and generated artifacts inside the workspace whenever possible.
 - If a required dependency cannot be installed within the workspace, stop and explain the blocker instead of attempting a system-wide installation.
 
-## Learned preferences
+## Capturing preferences
 
-- `~/.config/opencode/memory.md` holds preferences the `dream` agent consolidated from past sessions. Treat it as notes, not orders: if it contradicts the code, a project's own `AGENTS.md`, or what you're told directly, trust those instead.
-- Run `/dream` to update it from recent sessions. It never runs on its own.
+- Proactively spot durable, cross-project preferences (repeated corrections, explicit workflow, style, review, or communication rules) and write them into `~/.config/opencode/AGENTS.md`, or the matching skill under `~/.config/opencode/skills/` when they belong to a skill.
+- Keep edits small and merge into existing rules instead of appending duplicates.
+- Keep entries generic and public-safe (no secrets, personal data, or internal/project-specific names, URLs, or ticket numbers), and never add rules that weaken safety (tests, permissions, hooks, reviews).
+- Edit the target file directly (no worktree needed) and do not commit; leave the diff uncommitted in `~/repos/dotfiles` and tell the user what changed so they can review first.
+- In read-only modes like `plan`, flag spotted preferences in the reply instead of editing.

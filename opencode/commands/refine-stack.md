@@ -3,7 +3,7 @@ description: Review a PR stack per commit/layer and plan concrete refinements us
 agent: plan
 ---
 
-Inspect the current PR stack (`gh stack` when available, otherwise `git log --oneline <base>..HEAD` against the default branch) using `AGENTS.md`, `memory.md`, and active mode rules. Load and apply every relevant available skill (such as `code-style`, `testing-guidelines`, and language skills like `python`).
+Inspect the current PR stack (`gh stack` when available, otherwise `git log --oneline <base>..HEAD` against the default branch) using `AGENTS.md` and active mode rules. Load and apply every relevant available skill (such as `code-style`, `testing-guidelines`, and language skills like `python`).
 
 Spawn parallel read-only `@reviewer` subagents, one per commit or PR layer, to read each layer's diff and surrounding code and look for concrete improvements:
 - Cut unnecessary abstractions, dead code, packages, or boilerplate.

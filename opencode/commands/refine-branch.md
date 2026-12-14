@@ -3,7 +3,7 @@ description: Review the current branch diff and plan concrete refinements using 
 agent: plan
 ---
 
-Review the current branch's changes (committed and uncommitted) against its base/default branch using `AGENTS.md`, `memory.md`, and active mode rules. Load and apply every relevant available skill (such as `code-style`, `testing-guidelines`, and language skills like `python`).
+Review the current branch's changes (committed and uncommitted) against its base/default branch using `AGENTS.md` and active mode rules. Load and apply every relevant available skill (such as `code-style`, `testing-guidelines`, and language skills like `python`).
 
 Use the read-only `@reviewer` subagent to read the full diff and the surrounding code it touches, and look for concrete improvements:
 - Cut unnecessary abstractions, dead code, packages, or boilerplate.

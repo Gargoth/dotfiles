@@ -36,7 +36,8 @@ follow those links.
 - Use session-owned worktrees by default so the user's active main checkout
   stays untouched.
 - Proactively commit verified, logically cohesive slices directly to `main`
-  without waiting for review.
+  without waiting for review, except proactive preference updates under
+  `opencode/` (leave those uncommitted for review).
 - Prefer the smallest change that preserves the existing configuration style.
 - Keep static tool configuration in its own top-level directory and link it
   through Home Manager rather than embedding it in `home.nix`.

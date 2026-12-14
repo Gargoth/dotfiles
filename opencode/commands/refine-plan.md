@@ -3,7 +3,7 @@ description: Review and tighten the current plan using active skills and prefere
 agent: plan
 ---
 
-Review the current plan once more against `AGENTS.md`, `memory.md`, and active mode rules. Load and apply every relevant available skill (such as `code-style`, `testing-guidelines`, and language skills like `python`).
+Review the current plan once more against `AGENTS.md` and active mode rules. Load and apply every relevant available skill (such as `code-style`, `testing-guidelines`, and language skills like `python`).
 
 Use the read-only `@reviewer` subagent (passing the current plan and relevant file paths) to look for concrete improvements:
 - Cut unnecessary abstractions, packages, or boilerplate.
