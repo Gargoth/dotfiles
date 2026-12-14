@@ -35,7 +35,7 @@
 - **Exploration**: When locating files, tracing dependencies, or understanding unfamiliar modules, MUST use the `@explore` subagent.
 - **Verification**: Have `@general` run the specified checks on its own edits and report exact commands run, exit status, and only relevant failure lines (never claim unexecuted checks passed). For primary-session edits, delegate slow or verbose checks (full test suites, builds, typechecks, failure triage) to `@general`, and keep quick, low-output checks in the primary session.
 - **Diff Review**: After a subagent edits code, inspect `git diff` directly (not only its prose summary) before accepting; fix small polish directly or send one targeted follow-up.
-- **Code Review**: Before concluding any multi-file implementation, proactively invoke the `@general` subagent for a read-only review of bugs and edge cases.
+- **Code Review**: Before concluding any multi-file implementation, proactively invoke the `@reviewer` subagent for a read-only review of bugs and edge cases.
 - **Parallel Execution**: When investigating multiple independent components or errors, spawn multiple subagents simultaneously in a single turn.
 
 ## Code skills
