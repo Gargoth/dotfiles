@@ -64,6 +64,14 @@
 - Keep dependencies and generated artifacts inside the workspace whenever possible.
 - If a required dependency cannot be installed within the workspace, stop and explain the blocker instead of attempting a system-wide installation.
 
+## Homeserver (`nitro`)
+
+- **When to use:** Offload heavy workloads (Workshop `lxd-vm` runs, large builds, long benchmarks) to `nitro` (16 CPUs, 30 GiB RAM, `/dev/kvm`, `lxc`) to keep the laptop free. Working repos under `~/repos/` on `nitro` are authorized for offloaded tasks; do not modify host system config or install host packages.
+- **Access & shell:** Use `ssh -o BatchMode=yes nitro`. Its default login shell is **fish**, so wrap POSIX/bash commands in `bash -lc '...'`.
+- **Tooling & GitHub:** Host has `workshop`, `lxc`, `docker`, `git`, `uv`, `rsync`, `gh`, and `hermes` (`~/.local/bin/hermes`); tools like `terraform` run inside Workshop VMs. `gh` uses **HTTPS** auth; prefer `gh repo clone` or HTTPS remotes over `git@github.com:`.
+- **No VPN:** `nitro` cannot reach VPN-gated remotes. When a task needs one, `rsync` a bare `.git` mirror from the laptop once and point the workload at that local mirror.
+- **Notifications & output:** `hermes send --to <target> "<message>"` sends notifications without an LLM loop (treat as a remote write requiring explicit approval). Filter or aggregate logs on `nitro` (`tail`, `uniq -c`, summary commands) before returning output over SSH.
+
 ## Capturing preferences
 
 - Proactively spot durable, cross-project preferences (repeated corrections, explicit workflow, style, review, or communication rules) and write them into `~/.config/opencode/AGENTS.md`, or the matching skill under `~/.config/opencode/skills/` when they belong to a skill.
