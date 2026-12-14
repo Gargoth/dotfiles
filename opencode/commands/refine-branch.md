@@ -11,6 +11,6 @@ Use the read-only `@reviewer` subagent to read the full diff and the surrounding
 - Drop redundant or mock-only tests in favor of meaningful tests at the lowest useful level.
 - Make sure the *why* (intent) is clearly documented in the right docs, module docstrings, and concise comments on non-obvious code.
 
-Present only concrete, high-signal refinements (separating must-fix issues from optional trims) as an implementation plan. Do not edit files.
+Present only concrete, high-signal refinements (separating must-fix issues from optional trims) as an implementation plan. If the current branch is part of a `gh stack` stack, compare against its stack parent and include running `gh stack rebase` after applying changes so the rest of the stack stays up to date. Do not edit files.
 
 Target or additional focus: $ARGUMENTS

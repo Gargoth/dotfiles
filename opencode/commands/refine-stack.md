@@ -11,6 +11,6 @@ Spawn parallel read-only `@reviewer` subagents, one per commit or PR layer, to r
 - Drop redundant or mock-only tests in favor of meaningful tests at the lowest useful level.
 - Make sure the *why* (intent) is clearly documented in the right docs, module docstrings, and concise comments on non-obvious code.
 
-Combine the findings into one concise implementation plan grouped by commit or PR layer, separating must-fix issues from optional trims. Do not edit files.
+Combine the findings into one concise implementation plan grouped by commit or PR layer, separating must-fix issues from optional trims. When using `gh stack`, include running `gh stack rebase` after updating layers so the rest of the stack stays up to date. Do not edit files.
 
 Target or additional focus: $ARGUMENTS
