@@ -1,4 +1,4 @@
-font-family = Jetbrains Mono
+font-family = JetBrains Mono
 freetype-load-flags = no-hinting
 
 clipboard-read = allow

@@ -107,7 +107,7 @@ end
 
 set --global dotfiles_prompt_color_normal (set_color normal)
 
-for color in dotfiles_prompt_color_{pwd,git,error,prompt,duration,beginning}
+for color in dotfiles_prompt_color_{pwd,git,error,prompt,duration}
     function $color --on-variable $color --inherit-variable color
         set --query $color && set --global _$color (set_color $$color)
     end && $color
@@ -121,32 +121,18 @@ function dotfiles_prompt_multiline --on-variable dotfiles_prompt_multiline
     end
 end && dotfiles_prompt_multiline
 
-set --query dotfiles_prompt_color_error || set --global dotfiles_prompt_color_error $fish_color_error
 set --query dotfiles_prompt_symbol_prompt || set --global dotfiles_prompt_symbol_prompt ❱
 set --query dotfiles_prompt_symbol_git_dirty || set --global dotfiles_prompt_symbol_git_dirty •
 set --query dotfiles_prompt_symbol_git_ahead || set --global dotfiles_prompt_symbol_git_ahead 
 set --query dotfiles_prompt_symbol_git_behind || set --global dotfiles_prompt_symbol_git_behind 
-set --query dotfiles_prompt_multiline || set --global dotfiles_prompt_multiline false
 set --query dotfiles_prompt_cmd_duration_threshold || set --global dotfiles_prompt_cmd_duration_threshold 1000
 
-set --global dotfiles_prompt_color_beginning brwhite
 set --global dotfiles_prompt_color_prompt white
-set --global dotfiles_prompt_color_error red
+set --query dotfiles_prompt_color_error || set --global dotfiles_prompt_color_error red
 set --global dotfiles_prompt_color_pwd cyan
 set --global dotfiles_prompt_color_git yellow
 set --global dotfiles_prompt_color_duration white
-set --global dotfiles_prompt_multiline true
-
-# OS-specific icon
-switch (uname)
-    case Linux
-      set --global dotfiles_prompt_prefix_beginning "󰌽 "
-    case Darwin
-      set --global dotfiles_prompt_prefix_beginning " "
-    case '*'
-      # TODO: Figure this out
-end
+set --query dotfiles_prompt_multiline || set --global dotfiles_prompt_multiline true
 
 set --global dotfiles_prompt_prefix_git " "
-# set --global dotfiles_prompt_prefix_pwd "  "
 set --global dotfiles_prompt_prefix_duration "󰅐 "

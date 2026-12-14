@@ -7,7 +7,7 @@ need them. Start a new Fish shell after activating changes.
 
 - `functions/` -- autoloaded commands and internal helpers
 - `conf.d/` -- startup environment, integrations, abbreviations, and prompt
-- `completions/` -- loaders that generate completions from installed CLIs
+- `completions/` -- lazy loaders and static completion copies
 
 ## Prompt and text expansions
 
@@ -17,10 +17,9 @@ failure status. In vi insert mode (or default mode with default bindings),
 `...` expands to `../..` (extra dots add `/..`), `!!` recalls the last command,
 and `!$` recalls its last argument.
 
-Rename old `hydro_*` settings to `dotfiles_prompt_*` and erase old universal
-variables with `set --erase --universal <old-name>`. Override startup colors,
-prefixes, or multiline mode in `config.fish`, and restart Fish after updates so
-old handlers are cleared. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Override startup colors, prefixes, or multiline mode in `config.fish`, and
+restart Fish after updates so old handlers are cleared. See
+[third-party notices](THIRD_PARTY_NOTICES.md).
 
 Test from the repo root (needs Python 3, Fish, Git):
 `python3 fish/tests/test_prompt_and_expansions.py`.
@@ -89,7 +88,7 @@ and amends. Amend helpers rewrite history.
 Defined in [`conf.d/abbreviations.fish`](conf.d/abbreviations.fish) (Multipass
 abbreviations load only when Multipass is installed).
 
-- `tmks` kills every session on the selected tmux server.
+- `tmks` kills every session on the default tmux server.
 - `hda` attaches to the running or recent Herdr session.
 - `hdks` stops the running Herdr server and all its panes.
 

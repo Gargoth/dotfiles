@@ -1,6 +1,6 @@
 function gch
-    set -l refs (git for-each-ref --format='%(refname:short)' refs/remotes | string match -v '*/HEAD')
-    or return
+    set -l raw_refs (git for-each-ref --format='%(refname:short)' refs/remotes); or return
+    set -l refs (string match -v '*/HEAD' -- $raw_refs)
     if test (count $refs) -eq 0
         echo "No remote branches are available." >&2
         return 1

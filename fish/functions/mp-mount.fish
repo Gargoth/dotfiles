@@ -8,7 +8,7 @@ function mp-mount -d "Mount a Multipass instance root filesystem via SSHFS"
 
     # Check if sshfs is installed
     if not command -q sshfs; or not command -q multipass
-        echo "Error: sshfs is not installed on host."
+        echo "Error: sshfs and multipass are required." >&2
         return 127
     end
 
@@ -21,7 +21,7 @@ function mp-mount -d "Mount a Multipass instance root filesystem via SSHFS"
     set -l vm_ip (printf '%s\n' $info | awk -F',' 'NR==2 {print $3}')
 
     if test -z "$vm_ip"
-        echo "Error: Could not retrieve IP for instance '$instance'. Is it running?"
+        echo "Error: Could not retrieve IP for instance '$instance'. Is it running?" >&2
         return 1
     end
 

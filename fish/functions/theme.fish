@@ -19,15 +19,10 @@ function theme
     if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
         set config_home "$XDG_CONFIG_HOME"
     end
-    set -l ghostty_theme
-    switch $selected_theme
-        case gruvbox
-            set ghostty_theme 'theme = Gruvbox Dark'
-        case catppuccin
-            set ghostty_theme 'theme = Catppuccin Mocha'
-        case '*'
-            echo "Unknown theme: $selected_theme" >&2
-            return 2
+    set -l ghostty_theme (_dotfiles_ghostty_theme name "$selected_theme")
+    or begin
+        echo "Unknown theme: $selected_theme" >&2
+        return 2
     end
 
     if type -q ghostty
