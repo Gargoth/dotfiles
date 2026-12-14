@@ -66,7 +66,7 @@ done
 
 # shortcut: selected targets must use a single-line literal mkHome declaration; update this check if that format changes.
 assignment_pattern="^[[:space:]]*${hm_config}[[:space:]]*="
-entry_pattern="^[[:space:]]*${hm_config}"'[[:space:]]*=[[:space:]]*mkHome[[:space:]]+"([a-z0-9_+-]+)"[[:space:]]+"([a-z_][a-z0-9_.@-]*[$]?)"[[:space:]]+"(/home/[a-z_][a-z0-9_.@-]*[$]?)"[[:space:]]*;[[:space:]]*$'
+entry_pattern="^[[:space:]]*${hm_config}"'[[:space:]]*=[[:space:]]*mkHome[[:space:]]+"([a-z0-9_+-]+)"[[:space:]]+"([a-z_][a-z0-9_.@-]*[$]?)"[[:space:]]+"(/home/[a-z_][a-z0-9_.@-]*[$]?)"[[:space:]]+"([a-zA-Z0-9_./-]+)"[[:space:]]*;[[:space:]]*$'
 declarations=$(LC_ALL=C grep -acE "$assignment_pattern" "$repo_dir/flake.nix" || true)
 entry=$(LC_ALL=C grep -aE "$entry_pattern" "$repo_dir/flake.nix" || true)
 if [[ "$declarations" != 1 ]] || [[ ! "$entry" =~ $entry_pattern ]]; then

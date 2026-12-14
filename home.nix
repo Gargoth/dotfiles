@@ -1,11 +1,7 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, opencodeModelFile, ... }:
 let
   dotfiles = "${config.home.homeDirectory}/repos/dotfiles";
   link = name: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${name}";
-  opencodeModelFile =
-    if config.home.username == "christian.jay.rosales@canonical.com"
-    then "opencode/machines/work.json"
-    else "opencode/machines/personal.json";
   configDirs = [ "fish" "ghostty" "nvim" "tmux" "tuicr" ];
   opencodeEntries = [
     "opencode.jsonc"
@@ -69,6 +65,8 @@ in
     gnumake
     cargo
     rustc
+    wl-clipboard
+    xclip
   ];
 
   xdg.configFile = lib.genAttrs configDirs (name: {

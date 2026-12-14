@@ -64,8 +64,9 @@ Update later with `home-manager switch --flake .#mac`.
 
 ### Optional tools
 
-Install Volta, mise, uv, and pipx tools separately (Volta shims are not added
-to `PATH`). Sign in with `gh` before using [tuicr](https://github.com/agavra/tuicr)
+Home Manager installs `mise`, `uv`, and `pipx`; install Volta and any tools
+managed by those managers separately (Volta shims are not added to `PATH`). Sign
+in with `gh` before using [tuicr](https://github.com/agavra/tuicr)
 ([`tuicr/config.toml`](tuicr/config.toml)).
 
 ## OpenCode
@@ -75,7 +76,7 @@ Install OpenCode separately. Home Manager links selected files into
 symlink) and leaves other files alone.
 
 - **Models:** Each host links its defaults from `opencode/machines/` as
-  `opencode.json` (mapped in [`home.nix`](home.nix)). Edit that machine file
+  `opencode.json` (mapped in [`flake.nix`](flake.nix)). Edit that machine file
   directly to change models (no switch needed), and sign in to its provider.
 - **MCP servers:** None are preconfigured; add them with
   `opencode mcp add --global` (writes to the linked machine file).

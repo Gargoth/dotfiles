@@ -203,7 +203,7 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     done
 
     username=gargoth expected_home=/home/gargoth-missing-fish
-    sed 's|"gargoth" "/home/gargoth";|"gargoth" "/home/gargoth-missing-fish";|' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    sed 's|"gargoth" "/home/gargoth"|"gargoth" "/home/gargoth-missing-fish"|' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     status=0
     TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/missing-xdg-state" \
         run_setup bash "$script" ubuntu || status=$?
@@ -219,9 +219,9 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     cp "$repo_dir/flake.nix" "$tmpdir/checkout/flake.nix"
 
     username=gargoth expected_home=/home/gargoth
-    sed 's/"gargoth" "\/home\/gargoth";/"other" "\/home\/gargoth";/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    sed 's|"gargoth" "/home/gargoth"|"other" "/home/gargoth"|' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     check_failure 'Expected user' bash "$script" ubuntu
-    sed 's|"gargoth" "/home/gargoth";|"gargoth" "/home/other";|' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    sed 's|"gargoth" "/home/gargoth"|"gargoth" "/home/other"|' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     check_failure 'Expected user' bash "$script" ubuntu
     sed '/ubuntu = mkHome/s/x86_64-linux/aarch64-linux/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     check_failure 'Unsupported architecture' bash "$script" ubuntu
@@ -233,7 +233,7 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu
     sed '/ubuntu = mkHome/s/gargoth/gargo\x00th/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu
-    sed 's/mac = mkHome/mac = (mkHome/; s|"/Users/gargoth";|"/Users/gargoth");|' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    sed '/mac = mkHome/s/mkHome/(mkHome/; /mac = (mkHome/s/;$/);/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" ubuntu
     sed 's/nixos-unstable/nixos-unstable-small/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" ubuntu
