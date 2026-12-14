@@ -38,6 +38,6 @@ mise exec -- task doctor       # Tool versions and LSP health
 ## Upgrade pins
 
 1. Update Neovim in the flake's nixpkgs, then match the exact version in [`mise.toml`](mise.toml) and [`tests/config_spec.lua`](tests/config_spec.lua).
-2. Run `:Lazy update`, then review and commit [`lazy-lock.json`](lazy-lock.json) (keep Blink's binary release tags in sync with the lockfile).
+2. Update Blink's `version` in [`lua/plugins/blink-cmp.lua`](lua/plugins/blink-cmp.lua), then run `:Lazy update` and review and commit [`lazy-lock.json`](lazy-lock.json), including Blink's matching commit.
 3. Update standalone tool pins in [`lua/tools/packages.lua`](lua/tools/packages.lua); manage LSP versions in `:Mason`.
 4. Run `task setup`, `task test:install`, `task check`, and `task doctor`, and review the diff.

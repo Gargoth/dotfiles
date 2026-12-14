@@ -7,7 +7,7 @@ return {
                     type = 'split', -- or "float"
                     relative = 'win',
                     position = 'right',
-                    size = 0.25, -- 30% of the screen width
+                    size = 0.25, -- 25% of the screen width
                 },
             },
             symbols = {
@@ -15,7 +15,7 @@ return {
                     type = 'split', -- or "float"
                     relative = 'win',
                     position = 'right',
-                    size = 0.25, -- 30% of the screen width
+                    size = 0.25, -- 25% of the screen width
                 },
             },
         },

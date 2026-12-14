@@ -32,14 +32,21 @@ return {
         local finders = require('telescope.finders')
         local conf = require('telescope.config').values
         local git_changed_picker = function(opts)
-            opts = opts or require('telescope.themes').get_dropdown({
-                prompt_title = 'Git changed files from main',
-            })
+            local base = vim.trim(vim.fn.system({ 'git', 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD' }))
+            if vim.v.shell_error ~= 0 or base == '' then
+                base = 'main'
+            end
+            local files = vim.fn.systemlist({ 'git', 'diff', '--name-only', base .. '...HEAD' })
+            if vim.v.shell_error ~= 0 then
+                vim.notify('Failed to list git changes against ' .. base, vim.log.levels.WARN)
+                return
+            end
+            opts = opts or require('telescope.themes').get_dropdown()
             pickers
                 .new(opts, {
-                    prompt_title = 'git_changed',
+                    prompt_title = 'Git changed files from ' .. base,
                     finder = finders.new_table({
-                        results = vim.fn.systemlist('git diff --name-only main...HEAD'),
+                        results = files,
                     }),
                     sorter = conf.generic_sorter(opts),
                 })

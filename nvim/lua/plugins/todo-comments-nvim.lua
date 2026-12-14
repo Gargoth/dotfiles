@@ -19,7 +19,7 @@ return {
             {
                 '<leader>st',
                 ':TodoTelescope<CR>',
-                desc = 'Jump to previous todo comment',
+                desc = 'Search todo comments',
             },
         },
     },

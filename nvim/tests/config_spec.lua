@@ -22,6 +22,60 @@ local function read_lua_module(path)
     return dofile(config_dir .. '/lua/' .. path:gsub('%.', '/') .. '.lua')
 end
 
+-- Exercise the changed-files picker against a real Git repository.
+local git_dir = vim.fn.tempname()
+vim.fn.mkdir(git_dir, 'p')
+local git_cwd = vim.fn.getcwd()
+local finders, pickers = require('telescope.finders'), require('telescope.pickers')
+local new_table, new_picker, notify = finders.new_table, pickers.new, vim.notify
+local git_ok, git_err = pcall(function()
+    local function git(...)
+        local result = vim.fn.system(vim.list_extend({ 'git', '-C', git_dir }, { ... }))
+        assert(vim.v.shell_error == 0, result)
+    end
+    git('init', '-b', 'main')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-m', 'base')
+    git('update-ref', 'refs/remotes/origin/trunk', 'HEAD')
+    git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk')
+    git('checkout', '-b', 'feature')
+    vim.fn.writefile({ 'changed' }, git_dir .. '/changed.txt')
+    git('add', 'changed.txt')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', 'commit', '-m', 'change')
+    git('branch', '-f', 'main', 'HEAD')
+    vim.cmd.cd(vim.fn.fnameescape(git_dir))
+
+    local files, warning
+    local opened = 0
+    finders.new_table = function(options)
+        files = options.results
+        return new_table(options)
+    end
+    pickers.new = function()
+        opened = opened + 1
+        return { find = function() end }
+    end
+    vim.notify = function(message, level)
+        warning = { message, level }
+    end
+    local picker = assert(vim.fn.maparg('<leader>sgc', 'n', false, true).callback)
+    picker()
+    assert_equal(files, { 'changed.txt' }, 'picker must compare against the remote default branch')
+    git('symbolic-ref', '--delete', 'refs/remotes/origin/HEAD')
+    git('branch', '-f', 'main', 'HEAD^')
+    files = nil
+    picker()
+    assert_equal(files, { 'changed.txt' }, 'picker must fall back to main without a remote default')
+    git('branch', '-D', 'main')
+    files = nil
+    picker()
+    assert(files == nil and opened == 2, 'picker must not open when git diff fails')
+    assert_equal(warning, { 'Failed to list git changes against main', vim.log.levels.WARN }, 'git failure must be reported')
+end)
+finders.new_table, pickers.new, vim.notify = new_table, new_picker, notify
+vim.cmd.cd(vim.fn.fnameescape(git_cwd))
+vim.fn.delete(git_dir, 'rf')
+assert(git_ok, git_err)
+
 local ty_config = assert(vim.lsp.config.ty, 'ty did not resolve from native configuration')
 if ty_config.settings.ty.diagnosticMode ~= 'workspace' then
     fail('ty must resolve with workspace diagnostics enabled')
