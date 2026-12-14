@@ -10,6 +10,10 @@
     },
     "plan": {
       "mode": "primary"
+    },
+    "clanker": {
+      "description": "Cheap, fast primary agent for simple chores",
+      "mode": "primary"
     }
   },
   "compaction": {
