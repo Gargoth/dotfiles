@@ -12,6 +12,10 @@
     "thinking": "hide"
   },
   "animations": true,
+  "keybinds": {
+    "agent.cycle": "none",
+    "agent.cycle.reverse": "shift+tab"
+  },
   "plugins": [
     "./plugins/running-subagents",
     "./plugins/spend",
