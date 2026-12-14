@@ -8,6 +8,9 @@
     "general": {
       "model": "github-copilot/gpt-6.1-terra"
     },
+    "reviewer": {
+      "model": "github-copilot/gemini-4-neon"
+    },
     "clanker": {
       "model": "github-copilot/gpt-6-luna#none"
     }

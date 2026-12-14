@@ -1,6 +1,6 @@
 ---
 name: write-pr
-description: Draft GitHub pull request titles and descriptions in CJ Rosales's evidence-first style. Use when writing, revising, or reviewing a PR description, especially when the user asks to write a PR, summarize a branch, or prepare a PR for GitHub.
+description: Draft GitHub pull request titles and descriptions in an evidence-first style. Use when writing, revising, or reviewing a PR description, especially when the user asks to write a PR, summarize a branch, or prepare a PR for GitHub.
 ---
 
 # Write PRs
@@ -47,7 +47,7 @@ Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `
 ## Voice and Detail
 
 - Use plain, direct, short sentences and familiar words; keep small changes small (a cleanup does not need an essay).
-- Keep the opening to 2–3 plain-English sentences covering what changed and the concrete benefit it gives us (not just mechanics). When `# Summary` is needed, write short prose on the why and tradeoffs instead of a second bullet list that duplicates `# Done`. Write `# Done` bullets in plain English without bolding prefixes, trailing periods, or symbol-name lists, and prefer compact `# QA` commands (e.g. `workshop run dev -- fetch-libs && workshop run dev -- check`) over long test file paths.
+- Keep the opening to 2–3 plain-English sentences covering what changed and the concrete benefit it gives us (not just mechanics). When `# Summary` is needed, write short prose on the why and tradeoffs instead of a second bullet list that duplicates `# Done`. Write `# Done` bullets in plain English without bolding prefixes, trailing periods, or symbol-name lists, and prefer compact `# QA` commands (e.g. `make check`) over long test file paths.
 - Avoid semicolons; use separate sentences or commas instead.
 - Cut LLM filler and stock phrases ("comprehensive", "robust", "seamless", "leverages", "ensures", "in order to", "it should be noted"); state concrete behavior or results instead.
 - Explain why a change is needed before low-level details when the reason is not obvious.

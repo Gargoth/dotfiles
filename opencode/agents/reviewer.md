@@ -1,7 +1,6 @@
 ---
 description: Read-only code reviewer for bugs, edge cases, invariants, test quality, and simplification
 mode: subagent
-model: github-copilot/gemini-4-neon
 permissions:
   - action: edit
     resource: "*"
