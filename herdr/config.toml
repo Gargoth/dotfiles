@@ -44,9 +44,7 @@ prompt_new_tab_name = false
 sidebar_start_collapsed = true
 sidebar_collapsed_mode = "hidden"
 status_indicators = "symbols"
-tab_bar_right = [
-  { type = "command", command = '''"$HERDR_BIN_PATH" workspace get "$HERDR_ACTIVE_WORKSPACE_ID" | jq -r '.result.workspace | if .worktree.is_linked_worktree then "\(.worktree.repo_name)/\(.label)" else .label end' ''', interval_seconds = 1, timeout_seconds = 1 },
-]
+window_title = "{workspace}"
 
 [ui.toast]
 delivery = "system"
