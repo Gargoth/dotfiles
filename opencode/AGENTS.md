@@ -71,6 +71,7 @@
 - **Tooling & GitHub:** Host has `workshop`, `lxc`, `docker`, `git`, `uv`, `rsync`, `gh`, and `hermes` (`~/.local/bin/hermes`); tools like `terraform` run inside Workshop VMs. `gh` uses **HTTPS** auth; prefer `gh repo clone` or HTTPS remotes over `git@github.com:`.
 - **No VPN:** `nitro` cannot reach VPN-gated remotes. When a task needs one, `rsync` a bare `.git` mirror from the laptop once and point the workload at that local mirror.
 - **Notifications & output:** `hermes send --to <target> "<message>"` sends notifications without an LLM loop (treat as a remote write requiring explicit approval). Filter or aggregate logs on `nitro` (`tail`, `uniq -c`, summary commands) before returning output over SSH.
+- **Keep out of shared text:** `nitro` is specific to the user's personal setup; never reference it in PR writeups, commit messages, or documentation.
 
 ## Capturing preferences
 
