@@ -5,6 +5,7 @@
 - Default to the smallest, simplest, most concise change that solves the task. Avoid unnecessary abstractions, boilerplate, verbosity, or speculative work.
 - Actively look for ways to reduce total line count during planning, implementation, and reviews: drop dead or throwaway code, cut redundant test scaffolding, merge overlapping tests, and keep helpers compact without losing real behavior or coverage.
 - Keep diffs, docs, comments, and tests tight; write tests only for concrete, project-owned behavior or realistic defects.
+- Do not add speculative read APIs (with no production caller), custom database triggers/extensions, forked DB functions, or query-planner hints/`EXPLAIN` tests unless a concrete requirement demands them; rely on plain tables, normal transactions, and boundary validation first.
 - Write skills, docs, PRs, and replies in plain, simple English and avoid jargon. Keep technical detail, just explain it simply (and unpack unfamiliar infrastructure into concrete actions).
 
 ## Workflow and Git
@@ -48,6 +49,7 @@
 ## Comments and documentation
 
 - When code looks non-obvious or mysterious without prior context, add a concise comment explaining what it does, why, or both. Only leave comments when needed—never spam comments or restate what the code already says.
+- Give non-trivial private `_` helpers a tight one-line docstring by default when the name and signature alone do not make what they check or do obvious.
 - Match the surrounding comment and docstring density; don't pad concise code with longer comments than its neighbors.
 - Describe the current state of the code, not its history: no issue/ticket references, no "previously"/"other layer" call-outs. Point to a doc file instead when more context is needed.
 - Add `# Arrange` / `# Act` / `# Assert` comments to tests with non-trivial setup; omit them when the phases are already obvious.
@@ -70,6 +72,7 @@
 - **Access & shell:** Use `ssh -o BatchMode=yes nitro`. Its default login shell is **fish**, so wrap POSIX/bash commands in `bash -lc '...'`.
 - **Tooling & GitHub:** Host has `workshop`, `lxc`, `docker`, `git`, `uv`, `rsync`, `gh`, and `hermes` (`~/.local/bin/hermes`); tools like `terraform` run inside Workshop VMs. `gh` uses **HTTPS** auth; prefer `gh repo clone` or HTTPS remotes over `git@github.com:`.
 - **No VPN:** `nitro` cannot reach VPN-gated remotes. When a task needs one, `rsync` a bare `.git` mirror from the laptop once and point the workload at that local mirror.
+- **Backups & saved state:** Store reusable host-side backups and snapshots under `~/backups/<name>/` on `nitro` with a `README.md` explaining contents and restore steps, so any future session can find them.
 - **Notifications & output:** `hermes send --to <target> "<message>"` sends notifications without an LLM loop (treat as a remote write requiring explicit approval). Filter or aggregate logs on `nitro` (`tail`, `uniq -c`, summary commands) before returning output over SSH.
 - **Keep out of shared text:** `nitro` is specific to the user's personal setup; never reference it in PR writeups, commit messages, or documentation.
 

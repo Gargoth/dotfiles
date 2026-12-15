@@ -17,7 +17,7 @@ Keep code explicit, linear, and honest about state, failure, ownership, and side
    - **Named shell-script flags**: Prefer named flags (like `--base VALUE --head VALUE`) over positional arguments for readability and fewer invocation mistakes.
 2. Make valid state explicit and enforce it throughout the system.
    - **Enforce invariants**: Model data so contradictory flags or invalid optional-field combinations cannot be represented; otherwise validate at the boundary and fail explicitly. Never add fallbacks to make an invalid combination run; once built, internal code relies on the rule holding.
-   - **Structured relational data**: Prefer typed relational tables with database-enforced constraints over JSONB for structured relational metadata where data integrity matters.
+   - **Structured relational data**: Prefer typed relational tables with database-enforced constraints for queried or joined data, and prefer a dedicated table with a JSONB payload for write-once, read-whole snapshots instead of splitting them across child tables or overloading an existing table with nullable columns and multi-role `CHECK` constraints.
    - **Fail impossible states**: Handle bad external input as an expected error at the trust boundary, then treat internal rules as guarantees. When an internal guarantee breaks, fail via an always-on check instead of weakening types, inventing defaults, skipping work, or continuing with partial state.
    - **Exhaustive decisions**: Handle every case of an enum or union using your language's compiler checks when available, so new or unknown cases fail visibly instead of falling into an unrelated default.
 3. Keep failure, ownership, and information at the boundary that owns the decision.
