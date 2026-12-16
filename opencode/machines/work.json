@@ -1,7 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "github-copilot/gemini-4-neon",
+  "model": "github-copilot/gpt-6.1-terra",
   "agents": {
+    "plan": {
+      "model": "github-copilot/gemini-4-neon"
+    },
     "explore": {
       "model": "github-copilot/claude-haiku-5.5"
     },
@@ -9,6 +12,9 @@
       "model": "github-copilot/gpt-6.1-terra"
     },
     "reviewer": {
+      "model": "github-copilot/gemini-4-neon"
+    },
+    "escalate": {
       "model": "github-copilot/gemini-4-neon"
     },
     "clanker": {
