@@ -62,7 +62,7 @@
 - Do not read outside the workspace unless the user explicitly authorizes a specific path. That authorization is read-only unless stated otherwise.
 - `~/.config/opencode` (or `$XDG_CONFIG_HOME/opencode`) and `~/repos/dotfiles` are always authorized for reading and editing from any workspace.
 - Do not install system packages or modify system configuration.
-- Project Workshops may be launched and used for development and checks, including installing tools inside their isolated environments and creating their runtime state outside the workspace. Do not change host system packages or configuration.
+- Prefer launching and using project Workshops for development and checks; agents may install tools inside their isolated environments and create their runtime state outside the workspace. Preserve existing Workshop data and do not change host system packages or configuration.
 - Do not modify other global configuration, caches, tool installations, or external files unless the user explicitly grants permission for that specific action.
 - Keep dependencies and generated artifacts inside the workspace whenever possible.
 - If a required dependency cannot be installed within the workspace, stop and explain the blocker instead of attempting a system-wide installation.
