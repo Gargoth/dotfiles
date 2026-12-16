@@ -15,6 +15,12 @@
       "model": "github-copilot/gpt-6-luna"
     }
   },
+  "commands": {
+    "work-provider": {
+      "description": "Switch work models between Copilot and OpenRouter",
+      "template": "Set the top-level `model` and each `agents.*.model` in `~/.config/opencode/opencode.json` to provider `$ARGUMENTS`, preserving each model ID and variant. Accept only `copilot` (provider ID `github-copilot`) or `openrouter`; if the argument is invalid or any existing model uses another provider, stop without editing. Change no other settings. Report the resulting model IDs and note that new sessions use the changed defaults."
+    }
+  },
   "mcp": {
     "servers": {
       "atlassian": {

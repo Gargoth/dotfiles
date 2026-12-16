@@ -77,7 +77,10 @@ symlink) and leaves other files alone.
 
 - **Models:** Each host links its defaults from `opencode/machines/` as
   `opencode.json` (mapped in [`flake.nix`](flake.nix)). Edit that machine file
-  directly to change models (no switch needed), and sign in to its provider.
+  directly to change models, and sign in to its provider. On the work host, use
+  `/work-provider copilot` or `/work-provider openrouter` to switch the provider
+  for all configured models; the model IDs stay the same. The change applies to
+  new sessions.
 - **MCP servers:** None are preconfigured; add them with
   `opencode mcp add --global` (writes to the linked machine file).
 - **Skills:** `element-screenshots` also needs its CLI and Chromium.
