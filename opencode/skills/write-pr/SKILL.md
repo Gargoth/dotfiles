@@ -67,4 +67,4 @@ Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `
 - Never leave reviewers to build fixtures, scripts, or complex test repos—add automated regression tests instead.
 - Inspect existing tests before claiming coverage; distinguish checks covering changed behavior from nearby/unchanged checks, and call out missing coverage.
 - Note material failures, environmental requirements, and expensive checks without adding generic notes about unrun checks.
-- For performance work, report before/after measurements with workload and limitations; do not generalize from a narrow benchmark.
+- For any PR with a significant performance improvement—whether intentional or incidental—make the gain obvious in the writeup with before/after measurements, workload scope, and limitations (plus the next bottleneck when known); do not generalize from a narrow benchmark.

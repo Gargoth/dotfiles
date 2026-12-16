@@ -12,7 +12,7 @@
       "model": "github-copilot/gemini-4-neon"
     },
     "clanker": {
-      "model": "github-copilot/gpt-6-luna#none"
+      "model": "github-copilot/gpt-6-luna"
     }
   },
   "mcp": {
@@ -20,6 +20,10 @@
       "atlassian": {
         "type": "remote",
         "url": "https://mcp.atlassian.com/v2/mcp"
+      },
+      "figma": {
+        "type": "remote",
+        "url": "https://mcp.figma.com/mcp"
       }
     }
   }
