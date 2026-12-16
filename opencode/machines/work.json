@@ -5,6 +5,9 @@
     "plan": {
       "model": "github-copilot/gemini-4-neon"
     },
+    "build": {
+      "model": "github-copilot/gpt-6.1-terra"
+    },
     "explore": {
       "model": "github-copilot/claude-haiku-5.5"
     },
