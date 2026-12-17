@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: Language-agnostic code-design rules for explicit state, failure, ownership, and I/O boundaries. Use when implementing, refactoring, or reviewing code.
+description: Language-agnostic code-design rules for explicit state, failure, ownership, and I/O boundaries. Use when implementing, refactoring, or reviewing code, SQL schemas, or data models.
 ---
 
 # Code Style
@@ -17,7 +17,7 @@ Keep code explicit, linear, and honest about state, failure, ownership, and side
    - **Named shell-script flags**: Prefer named flags (like `--base VALUE --head VALUE`) over positional arguments for readability and fewer invocation mistakes.
 2. Make valid state explicit and enforce it throughout the system.
    - **Enforce invariants**: Model data so contradictory flags or invalid optional-field combinations cannot be represented; otherwise validate at the boundary and fail explicitly. Never add fallbacks to make an invalid combination run; once built, internal code relies on the rule holding.
-   - **Structured relational data**: Prefer typed relational tables with database-enforced constraints for queried or joined data. For write-once, read-whole snapshot data, create a dedicated table keyed to the owner and store the snapshot as one JSONB payload column; do not split snapshots across child tables or overload an existing table with nullable variant columns, multi-role `CHECK` constraints, or a payload column on a shared mutable table.
+   - **Structured relational data**: Prefer typed relational tables with database-enforced constraints for queried or joined data. For write-once, read-whole snapshot data (such as provider responses or webhook payloads), always create a dedicated table keyed to the owner and store the snapshot as one JSONB payload column; remove that payload column from any shared mutable table, even when it has a type discriminator. Do not split snapshots across child tables or use nullable variant columns, multi-role `CHECK` constraints, or a payload column on a shared mutable table.
    - **Fail impossible states**: Handle bad external input as an expected error at the trust boundary, then treat internal rules as guarantees. When an internal guarantee breaks, fail via an always-on check instead of weakening types, inventing defaults, skipping work, or continuing with partial state.
    - **Exhaustive decisions**: Handle every case of an enum or union using your language's compiler checks when available, so new or unknown cases fail visibly instead of falling into an unrelated default.
 3. Keep failure, ownership, and information at the boundary that owns the decision.

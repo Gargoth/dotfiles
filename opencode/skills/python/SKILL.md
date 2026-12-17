@@ -1,6 +1,6 @@
 ---
 name: python
-description: Python design and greenfield tooling guidance. Use when setting up a Python project or implementing, refactoring, or reviewing Python code.
+description: Python code design, typing, validation, dataclasses, tests, and tooling guidance. Use whenever a task touches `.py` files or Python projects, including fixing, refactoring, reviewing, or testing Python code.
 ---
 
 # Python
@@ -9,6 +9,7 @@ description: Python design and greenfield tooling guidance. Use when setting up 
 
 - Use dataclasses for custom data types. Enforce their invariants in `__post_init__` so invalid instances are rejected at construction. Prefer frozen dataclasses for value objects.
 - Parse raw input before construction and report construction errors at the input boundary. Functions receiving validated objects should not repeat invariant checks. Keep checks that depend on external state, such as file existence or permissions, at the point of use.
+- Add a tight one-line docstring to private helpers; put capture-group notes (each group by number) and boundary examples in comments.
 
 ## Greenfield tooling
 

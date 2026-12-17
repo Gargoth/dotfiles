@@ -1,6 +1,6 @@
 ---
 name: agentic-development
-description: Take new goals through clarification, local PR-layer planning, implementation, review checkpoints, and PR drafts, or split an existing branch into a reviewed local gh stack of focused branches and commits based on main.
+description: Take new goals through clarification, local PR-layer planning, implementation, review checkpoints, and PR drafts, or split an existing branch into a reviewed local gh stack of focused branches and commits based on main. Use for broad, ambiguous, or multi-step feature requests that need planning and PR handoff, even when the workspace is not yet a Git repository.
 compatibility: Requires Git and gh stack. Does not publish by default.
 ---
 

@@ -24,6 +24,7 @@ Turn working-tree changes into a clear, reviewable sequence of conventional Git 
    - `Deferred`: related out-of-scope work and the later slice that handles it. Omit when none.
    - The summary is reviewer context, not the optional commit body. Base it on the staged diff; use remaining changes only to note deferred work.
 4. Ask the user to review the handoff and create the commit.
+   - End your reply with a direct request to review the proposed slices and create each commit in order; do not stop after only listing the slices.
    - Never run `git commit`. The user creates every commit unless explicitly delegated to you.
    - Stop and wait for the user after presenting the full handoff.
 5. After the user commits, inspect the remaining changes and repeat from Step 2 until nothing is left.

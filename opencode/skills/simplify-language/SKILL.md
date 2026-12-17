@@ -1,6 +1,6 @@
 ---
 name: simplify-language
-description: Simplify overcomplicated text and make the intent or reason clear. Use when rewriting or tightening code comments, docblocks, test descriptions, docs, PR writeups, plans, or chat explanations, or when asked to rewrite text in plain English.
+description: Simplify overcomplicated text and make the intent or reason clear. Use when rewriting, tightening, shortening, or cleaning up code comments, docblocks, test descriptions, docs, READMEs, PR writeups, plans, messages, or chat explanations, or when removing filler, history, or jargon from existing text.
 ---
 
 # Simplify Language
@@ -13,7 +13,7 @@ Rewrite text so a busy reader understands the point on the first pass.
 - **Use plain words**: replace jargon, abstract phrasing, and dense wording with everyday language.
 - **Cut filler and history**: drop redundant phrases, throat-clearing, and anything the code or context already makes obvious. Describe the current state, not what an earlier version or another layer used to do.
 - **Keep it brief and scannable**: use 1-2 short lines for comments and docblocks; use short sentences or a concise numbered list for explanations; match surrounding repo style.
-- **Preserve meaning**: simplify the wording without dropping real constraints, edge cases, or technical accuracy.
+- **Preserve meaning**: simplify the wording without dropping real facts, constraints, edge cases, ordering guarantees, or technical accuracy.
 
 ## Applying It
 

@@ -44,7 +44,7 @@ Apply these checks before accepting any test that uses mocks, stubs, or fakes:
 - **Boundary Substitution**: A double cannot prove how the real boundary parses commands, builds results, causes side effects, enforces constraints, manages resource cleanup, or changes state; test against the real boundary at the right level.
 - **Independent-Oracle**: Mentally change what the mock returns; if the expected output is copied or mechanically reshaped from it, the test has no independent check. Work out expected results from project policy or an independent contract.
 - **Observable-Outcome**: Mentally delete every mock-call assertion; if nothing meaningful about what the code returns or leaves behind remains, the test only checks glue code.
-- **Narrow Interaction Exception**: You may assert that a collaborator was called, skipped, called N times, or called in order only when that interaction is itself a stable project-owned contract, not just the current implementation path.
+- **Narrow Interaction Exception**: You may assert that a collaborator was called, skipped, called N times, or called in order only when that interaction is itself a stable project-owned contract, not just the current implementation path. If no repository doc or public contract states the count or order, delete the assertion and record the coverage gap instead.
 
 **Replacement Choices**:
 1. A pure test for independently specified project policy.
