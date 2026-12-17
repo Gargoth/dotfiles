@@ -15,9 +15,9 @@
 - The exact local branch `temp` is disposable; run `cleantemp` when it is present, after verifying the command does not discard other work. Do not apply this rule to similarly named branches.
 - When working with stacked PRs, use `gh stack` commands (for example `gh stack rebase`, `gh stack push`, `gh stack submit`, `gh stack sync`) instead of raw `git push` or manual branch-by-branch rebasing, and run `gh stack rebase` after editing or committing to a stacked branch so the rest of the stack stays up to date.
 - When edits across stacked PRs or independent areas do not block each other, parallelize them across separate worktrees and subagents, then detach or remove lower worktrees before running `gh stack rebase`.
-- For any task with more than one step (for example code edits plus docs or tests, multiple files, or any commit, rebase, or push), stop before changing files or running state-changing commands. Reply with the full planned scope and wait for explicit approval. A request to implement the task is not approval of the plan. Once the user approves that scope, proceed without asking again; pause only if the scope changes or an unexpected risk appears. Single-step tasks may proceed directly.
+- For any task with more than one step (for example code edits plus docs or tests, multiple files, or any commit, rebase, or push), stop before changing files or running state-changing commands. Reply with the full planned scope and wait for explicit approval. A request to implement the task is not approval of the plan, but explicit approval of an already-stated scope is; once approved, proceed without asking again. If the scope changes after a plan or approval, stop and present the updated plan; a scope-change message is not approval. A focused change in one file is one step and may proceed directly, even if you edit several spots or run tests to verify it.
 - In plan mode, check the relevant code, tests, and branches as feedback arrives so the plan rests on facts instead of waiting for implementation.
-- Remote writes require explicit approval. Before pushing, posting or editing comments, resolving threads, or changing remote metadata, list every planned remote action, including branches, push method, and the exact text of any messages or replies. Get explicit approval before sending. Approval for implementation does not cover remote writes, and any changed action or wording needs fresh approval.
+- Remote writes require explicit approval. Before pushing, posting or editing comments, resolving threads, or changing remote metadata, list every planned remote action, including branch, remote, push method, exact PR title and body, and the exact text of any messages or replies. End by asking for explicit approval to run those exact actions. If a prerequisite such as a git remote, branch, or auth is missing, still list the exact planned actions (for example, push branch X to origin and open a PR titled Y with body Z) and end by asking for explicit approval to run them once available; do not stop at reporting the missing prerequisite or asking only for setup. Approval for implementation does not cover remote writes, and any changed action or wording needs fresh approval.
 - Jira: reading any ticket is allowed; writing (comments, edits, transitions, etc.) is only allowed on tickets assigned to the current user (verify assignee against `atlassianUserInfo` before any write, in addition to getting explicit approval for remote writes).
 - Put reusable development guidance in the relevant skills first, then add repo-specific guidance to the repository.
 - Clearly label illustrative filenames and config examples so they are never confused with files actually in the checkout.
@@ -50,11 +50,12 @@
 ## Comments and documentation
 
 - When code looks non-obvious or mysterious without prior context, add a concise comment explaining what it does, why, or both. Only leave comments when needed—never spam comments or restate what the code already says.
-- Give non-trivial private `_` helpers a tight one-line docstring by default when the name and signature alone do not make what they check or do obvious.
+- Give every non-trivial private `_` helper a tight one-line docstring; put longer notes in comments next to the helper.
 - Match the surrounding comment and docstring density; don't pad concise code with longer comments than its neighbors.
 - Describe the current state of the code, not its history: no issue/ticket references, no "previously"/"other layer" call-outs. Point to a doc file instead when more context is needed.
 - Add `# Arrange` / `# Act` / `# Assert` comments to tests with non-trivial setup; omit them when the phases are already obvious.
-- Explain complex regex capture groups individually with consistent numbering, plus useful boundary examples not already covered by unit tests.
+- When a regex has capture groups, explain each group by number in a comment or the one-line helper docstring (`1 = ...`, `2 = ...`); keep docstrings to one line and put longer notes in comments.
+- When implementing a parser or validator, add a short boundary example in a comment or the one-line helper docstring (for example empty input, max length, or extra whitespace) when unit tests do not cover it; put longer examples in comments.
 
 ## Workspace Boundaries
 
