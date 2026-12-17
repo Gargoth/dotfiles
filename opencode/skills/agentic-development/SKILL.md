@@ -14,8 +14,8 @@ Deliver a locally reviewed `gh` PR stack and evidence-based PR drafts—either f
 - **Local base**: Default to local `main` as-is unless the user names another base. Never fetch or pull to update it, and do not assume local `main` matches `origin/main`. If local `main` is missing, stop and ask the user to make it available locally.
 - **Preserve existing work**: Never discard uncommitted user work (stop and ask unless explicitly included), overwrite existing branches, delete branches except under the global disposable-branch rule, install `gh` extensions or tools automatically, or expose credentials, tokens, or remote URLs unnecessarily. Work on `main` in the main checkout; use session-owned worktrees for other branches instead of switching, stashing, or editing the main checkout.
 - **Conventional Commits**: Every proposed and created commit must use `<type>(<optional-scope>): <description>` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`, `perf`, `style`, with `!` or `BREAKING CHANGE:` when breaking). Rewrite non-compliant source messages instead of keeping them as-is.
-- **Explicit approval**: Never change code or Git state before explicit approval covering branch names, PR/commit titles, full scope, exclusions, validation, and (on Route A) whether local commits are delegated. An explicit request to commit and push delegates those actions without another approval, subject to the plan and review gates and Route B's local-only rule. Do not proceed on vague replies like "looks good" without an identified proposal. Get fresh approval if titles, branch names, scope, order, grouping, or patches change.
-- **Remote safety**: Keep work local by default. On Route A, an explicit request to commit and push approves a normal push of the current branch without asking again; other remote writes (including force-pushes, multi-branch pushes, creating/editing PRs, and `gh stack submit`/`link`/`sync`) require explicit approval listing the actions, branches, push method, and exact text. Drafting PRs never authorizes remote writes. On Route B, never contact a remote at all (`gh stack init` is the only allowed `gh stack` mutation, and publishing is strictly manual).
+- **Explicit approval**: Never change code or Git state before explicit approval covering branch names, PR/commit titles, full scope, exclusions, validation, and (on Route A) whether local commits are delegated. An explicit request to commit and push delegates those actions without another approval, subject to the plan and review gates. Do not proceed on vague replies like "looks good" without an identified proposal. Get fresh approval if titles, branch names, scope, order, grouping, or patches change.
+- **Remote safety**: Keep work local by default. An explicit request to push, including one made before final review, approves a normal push of the current branch or `gh stack push` for the reviewed stack without asking again, including its lease-protected branch updates. Push only after final review. Other remote writes (including standalone force-pushes, creating/editing PRs, and `gh stack submit`/`link`/`sync`) require explicit approval listing the actions, branches, push method, and exact text. Drafting PRs never authorizes remote writes.
 
 ## Route A: New Work (Goal -> PR Stack)
 
@@ -33,7 +33,7 @@ Deliver a locally reviewed `gh` PR stack and evidence-based PR drafts—either f
 
 ## Route B: Split Existing Branch (Local `gh` Stack)
 
-Leave the source branch untouched; never rewrite it or run `gh stack rebase`.
+Keep construction and verification offline. Leave the source branch untouched; never rewrite it or run `gh stack rebase`.
 
 ### Phase 1: Read-Only Proposal
 
@@ -90,7 +90,6 @@ Reply with explicit approval (e.g., `approve this exact stack`) or request chang
 - Existing local stack on source: inspect and ask whether to extend, replace, or leave untouched; never overwrite.
 - Target branch already exists: stop and ask for alternate names.
 - Partial failure: report exactly what was created and what remains; never retry destructively or delete branches without explicit approval, except under the global disposable-branch rule.
-- Publish request on Route B: remind the user publishing is outside this route's permissions and provide the manual handoff only.
 
 ## Review Checkpoints & Handoff
 
@@ -98,4 +97,4 @@ Reply with explicit approval (e.g., `approve this exact stack`) or request chang
 - Review the exact supplied range, connected code, and context for concrete bugs, security/data-loss risks, edge cases, compatibility, and test gaps (at planning, check against the repo without treating an empty diff as implementation evidence). Distinguish concrete deployment-breaking bug fixes from defensive contract tightening; keep the latter out of CI/test improvements unless agreed. Record resolved target, range, and checks run. Verdicts: `request changes` (supported blockers), `needs investigation` (unresolved uncertainty), `approve` (no blocker remains).
 - Fix supported blockers and clear in-scope issues; treat non-blocking suggestions as optional unless asked. Run one focused follow-up with the prior report and dispositions; if blockers remain, the verdict is `needs investigation`, or scope must change, stop and ask the user. If a target cannot be resolved locally, ask—never guess.
 - Draft each PR with `write-pr` from its actual diff, checks, and stack position (keeping the approved PR title). Before handoff, run the final stack review and report branches, commit IDs, purposes, drafts, validation/checks, review results, and local-base limitations.
-- End with a manual publishing handoff: `gh stack submit` (warn that it pushes branches and creates/updates stacked PRs; advise checking flags for draft PRs; if not using `gh stack`, note each PR bases on the branch immediately below it with the first on `main`). On Route A, if the user explicitly requests remote publication after final review (with no unresolved blockers or explicit acceptance), recheck branch tips against the reviewed stack immediately before writing.
+- Unless requested, leave publishing to the user: `gh stack submit` pushes branches and creates/updates stacked PRs; advise checking flags for draft PRs. If not using `gh stack`, note each PR bases on the branch immediately below it with the first on `main`. For an explicitly requested push or separately approved publication, finish final review first, resolve blockers unless the user explicitly accepts them, and recheck branch tips against the reviewed stack immediately before writing.
