@@ -33,8 +33,8 @@ follow those links.
 
 ## Editing Conventions
 
-- Use session-owned worktrees by default so the user's active main checkout
-  stays untouched.
+- Use the main checkout directly when working on `main`; use session-owned
+  worktrees for other branches.
 - Proactively commit verified, logically cohesive slices directly to `main`
   without waiting for review, except proactive preference updates under
   `opencode/` (leave those uncommitted for review).
