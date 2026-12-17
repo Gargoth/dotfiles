@@ -1,6 +1,6 @@
 ---
 name: write-pr
-description: Draft GitHub pull request titles and descriptions in an evidence-first style. Use when writing, revising, or reviewing a PR description, especially when the user asks to write a PR, summarize a branch, or prepare a PR for GitHub.
+description: Draft GitHub pull request titles and descriptions in an evidence-first style. Use when writing, revising, or reviewing a PR title or description, especially when the user asks to write a PR, summarize a branch, or prepare a PR for GitHub.
 ---
 
 # Write PRs
@@ -20,11 +20,11 @@ Return the PR description in a fenced `markdown` code block (use a longer outer 
 
 ## Title
 
-Use a concise conventional-style title when the scope is clear: `<type>(<scope>): <imperative or descriptive change>` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`, `perf`, `style`). Keep it specific to the meaningful change, and preserve an accurate existing title unless asked for alternatives.
+Use an imperative conventional-style title when the scope is clear: `<type>(<scope>): <imperative or descriptive change>` (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `build`, `ci`, `perf`, `style`). Always start the title with the type prefix, keep it specific to the meaningful change, and preserve an accurate existing title unless asked for alternatives.
 
 ## Description Shape
 
-Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. Frame every PR strictly against its base branch: never write revision-to-revision phrasing (describing edits between earlier drafts of the same PR). For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history. When tests make up a large share of a PR's diff, add a short line near the top showing a rough production vs. test (and docs, if notable) split using rounded figures (for example, `Diff size: ~500 prod lines, ~1,100 test lines.`) so reviewers are not put off by the headline count. Avoid exact `+X / -Y` counts or deletion parentheticals like `(-740)`, which go stale on small follow-up edits. Put one-time rollout sequences and transition notes in the PR description; keep repo docs focused on current setup, operation, and ongoing safety rules.
+Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. Frame every PR strictly against its base branch: never write revision-to-revision phrasing (describing edits between earlier drafts of the same PR). For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history. When tests make up a large share of a PR's diff (about a third or more), always add a short line near the top showing a rough production vs. test (and docs, if notable) split using rounded figures (for example, `Diff size: ~500 prod lines, ~1,100 test lines.`) so reviewers are not put off by the headline count. Avoid exact `+X / -Y` counts or deletion parentheticals like `(-740)`, which go stale on small follow-up edits. Put one-time rollout sequences and transition notes in the PR description; keep repo docs focused on current setup, operation, and ongoing safety rules.
 
 ```markdown
 <Optional: stack note ("This should be stacked on top of #<number>.") or brief context/why.>
