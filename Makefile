@@ -23,7 +23,7 @@ typecheck:
 	$(UV) run ty check
 
 shellcheck:
-	$(UV) run shellcheck ubuntu_setup.sh tests/ubuntu_setup_test.sh
+	$(UV) run shellcheck ubuntu_setup.sh tests/ubuntu_setup_test.sh herdr/scripts/*.sh
 
 fish-check:
 	find fish -name '*.fish' -print0 | xargs -0 -n1 $(FISH) --no-execute
