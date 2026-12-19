@@ -81,7 +81,8 @@ symlink) and leaves other files alone.
   `/work-provider copilot` or `/work-provider openrouter` to switch the provider
   for all configured models. It maps to matching provider model IDs and stops if
   any exact match is unavailable; the change applies to new sessions.
-- **MCP servers:** None are preconfigured; add them with
+- **MCP servers:** Configured per machine in the linked machine file; the
+  work host preconfigures `atlassian` and `figma`. Add more with
   `opencode mcp add --global` (writes to the linked machine file).
 - **Skills:** `element-screenshots` also needs its CLI and Chromium.
 
