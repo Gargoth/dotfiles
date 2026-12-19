@@ -17,7 +17,7 @@ end
 local source = debug.getinfo(1, 'S').source:sub(2)
 local config_dir = vim.fn.fnamemodify(source, ':p:h:h')
 local version = vim.version()
-assert_equal({ version.major, version.minor, version.patch }, { 0, 12, 6 }, 'Neovim version drift')
+assert_equal({ version.major, version.minor, version.patch }, { 0, 13, 0 }, 'Neovim version drift')
 local function read_lua_module(path)
     return dofile(config_dir .. '/lua/' .. path:gsub('%.', '/') .. '.lua')
 end
