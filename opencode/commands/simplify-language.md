@@ -1,6 +1,5 @@
 ---
 description: Simplify wording and make the intent or reason clear
-model: github-copilot/gemini-4-neon
 ---
 
 Load and apply the `simplify-language` skill.
