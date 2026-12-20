@@ -43,6 +43,7 @@
 
 ## Code skills
 
+- When a skill's description matches the task, load it with the `skill` tool before acting, even for small edits.
 - Before implementing, refactoring, or reviewing code in any language, load the `code-style` skill and follow the guidance relevant to the change.
 - Before setting up a Python project or implementing, refactoring, or reviewing Python code, load the `python` skill.
 - Before adding, retaining, removing, or reviewing tests, load the `testing-guidelines` skill and follow its admission rules.

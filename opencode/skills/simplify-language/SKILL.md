@@ -1,6 +1,6 @@
 ---
 name: simplify-language
-description: Simplify overcomplicated text and make the intent or reason clear. Use when rewriting, tightening, shortening, or cleaning up code comments, docblocks, test descriptions, docs, READMEs, PR writeups, plans, messages, or chat explanations, or when removing filler, history, or jargon from existing text.
+description: Simplify overcomplicated text and make the intent or reason clear. Load before rewriting, tightening, shortening, or cleaning up code comments, docblocks, test descriptions, docs, READMEs, PR writeups, plans, messages, or chat explanations, or when removing filler, history, or jargon from existing text.
 ---
 
 # Simplify Language

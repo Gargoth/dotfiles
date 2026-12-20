@@ -1,6 +1,6 @@
 ---
 name: python
-description: Python code design, typing, validation, dataclasses, tests, and tooling guidance. Use whenever a task touches `.py` files or Python projects, including fixing, refactoring, reviewing, or testing Python code.
+description: Python code design, typing, validation, dataclasses, tests, and tooling guidance. Load before any task that touches `.py` files or Python projects, including fixing, refactoring, reviewing, or testing Python code.
 ---
 
 # Python

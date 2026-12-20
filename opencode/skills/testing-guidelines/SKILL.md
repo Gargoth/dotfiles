@@ -1,6 +1,6 @@
 ---
 name: testing-guidelines
-description: Language-agnostic test-admission rules for project-owned behavior and meaningful pure or boundary tests. Use when adding, retaining, removing, or reviewing tests.
+description: Language-agnostic test-admission rules for project-owned behavior and meaningful pure or boundary tests. Load before adding, retaining, removing, or reviewing tests.
 ---
 
 # Testing Guidelines

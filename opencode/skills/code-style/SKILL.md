@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: Language-agnostic code-design rules for explicit state, failure, ownership, and I/O boundaries. Use when implementing, refactoring, or reviewing code, SQL schemas, or data models.
+description: Language-agnostic code-design rules for explicit state, failure, ownership, and I/O boundaries. Load before implementing, refactoring, or reviewing code, SQL schemas, or data models.
 ---
 
 # Code Style
