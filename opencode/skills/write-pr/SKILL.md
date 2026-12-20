@@ -7,7 +7,7 @@ description: Draft GitHub pull request titles and descriptions in an evidence-fi
 
 Write PR titles and descriptions in a direct, conversational, technically specific, evidence-first style that reads like a useful explanation to a reviewer rather than release notes or marketing copy.
 
-Return the PR description in a fenced `markdown` code block (use a longer outer fence if it contains inner code blocks), keeping the title and commentary outside the block.
+Return the PR description in a fenced `markdown` code block (use a longer outer fence if it contains inner code blocks), keeping the title and commentary outside the block. Always include the fence, even for short descriptions.
 
 ## Workflow
 
@@ -24,10 +24,10 @@ Use an imperative conventional-style title when the scope is clear: `<type>(<sco
 
 ## Description Shape
 
-Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. Frame every PR strictly against its base branch: never write revision-to-revision phrasing (describing edits between earlier drafts of the same PR). For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history. When tests make up a large share of a PR's diff (about a third or more), always add a short line near the top showing a rough production vs. test (and docs, if notable) split using rounded figures (for example, `Diff size: ~500 prod lines, ~1,100 test lines.`) so reviewers are not put off by the headline count. Avoid exact `+X / -Y` counts or deletion parentheticals like `(-740)`, which go stale on small follow-up edits. Put one-time rollout sequences and transition notes in the PR description; keep repo docs focused on current setup, operation, and ongoing safety rules.
+Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `# Problem`, `# Proposed Solution`, `# Design Notes`, `# Benchmark`) only when reviewers need motivation, architecture, tradeoffs, or history—never to pad a template. Frame every PR strictly against its base branch: never write revision-to-revision phrasing (describing edits between earlier drafts of the same PR). For stacked PRs, place `This should be stacked on top of #<number>.` near the top and explain prerequisite behavior when it affects review or testability; for follow-ups, state what the earlier PR did and what this PR adds without repeating full history. Count the diff before writing: when tests make up a large share of a PR's diff (about a third or more), always add a short line near the top showing a rough production vs. test (and docs, if notable) split using rounded figures (for example, `Diff size: ~500 prod lines, ~1,100 test lines.`) so reviewers are not put off by the headline count. Avoid exact `+X / -Y` counts or deletion parentheticals like `(-740)`, which go stale on small follow-up edits. Put one-time rollout sequences and transition notes in the PR description; keep repo docs focused on current setup, operation, and ongoing safety rules.
 
 ```markdown
-<Optional: stack note ("This should be stacked on top of #<number>.") or brief context/why.>
+<Optional: stack note ("This should be stacked on top of #<number>."), diff-size note when tests are a large share of the diff, or brief context/why.>
 
 # Summary <!-- Optional: include only when motivation, architecture, or tradeoffs need explanation -->
 
@@ -59,8 +59,8 @@ Default to `# Done` and `# QA`, adding context or extra sections (`# Summary`, `
 
 ## QA Rules
 
-- Prefer repository tasks (`task unit`, `task integration`, `task test`, `task lint`, `task format`) when they cover the change.
-- Lead with what QA can run: concrete commands or complete manual procedures (with prerequisites, setup, inputs, and assertions when needed) plus expected outcomes (e.g., "all tests should pass", exit status, CLI output, schema shape, workflow state, measurable behavior). Never write results-only statements like "tests passed" or speculative unperformed procedures.
+- Prefer repository tasks (`task unit`, `task integration`, `task test`, `task lint`, `task format`) when they cover the change. Use the repository's test command from `package.json` or task config when one exists (for example, the `test` script run as `npm test`).
+- Lead with what QA can run: concrete commands or complete manual procedures (with prerequisites, setup, inputs, and assertions when needed) plus expected outcomes (e.g., "all tests should pass", exit status, CLI output, schema shape, workflow state, measurable behavior). Always include at least one bullet of the form "Run `<command>`" using the repository's test command when one exists (otherwise name the closest runnable check), even when tests have not been run; never replace the command with a prose description like "run the tests". Never write results-only statements like "tests passed" or speculative unperformed procedures.
 - Keep QA proportional: prefer one main repository test command and a focused command only when it adds value; do not list every covered behavior separately. Give exact runnable commands for targeted test paths rather than only naming files.
 - Use "Run..." for reviewer checks. Include actual results only when they add useful evidence (benchmarks, observed state); omit routine test pass counts since they go stale.
 - Distinguish automated evidence from manual verification and completed checks from suggested ones.
