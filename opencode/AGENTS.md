@@ -51,12 +51,12 @@
 ## Comments and documentation
 
 - When code looks non-obvious or mysterious without prior context, add a concise comment explaining what it does, why, or both. Only leave comments when needed—never spam comments or restate what the code already says.
-- Give every non-trivial private `_` helper a tight one-line docstring; put longer notes in comments next to the helper.
+- Give every non-trivial private `_` helper a tight one-line docstring; never make helper docstrings multi-line, and put longer notes in comments next to the helper.
 - Match the surrounding comment and docstring density; don't pad concise code with longer comments than its neighbors.
 - Describe the current state of the code, not its history: no issue/ticket references, no "previously"/"other layer" call-outs. Point to a doc file instead when more context is needed.
 - Add `# Arrange` / `# Act` / `# Assert` comments to tests with non-trivial setup; omit them when the phases are already obvious.
-- When a regex has capture groups, explain each group by number in a comment or the one-line helper docstring (`1 = ...`, `2 = ...`); keep docstrings to one line and put longer notes in comments.
-- When implementing a parser or validator, add a short boundary example in a comment or the one-line helper docstring (for example empty input, max length, or extra whitespace) when unit tests do not cover it; put longer examples in comments.
+- When code contains a regex, explain each capture group by number (`1 = ...`, `2 = ...`) in a comment beside the helper; keep docstrings to one line and put longer notes in comments.
+- When implementing a parser or validator, include a short comment naming a concrete boundary case and why it is valid or rejected (for example empty input, max length, or extra whitespace), even when unit tests cover it; put longer examples in comments.
 
 ## Workspace Boundaries
 

@@ -9,7 +9,7 @@ description: Python code design, typing, validation, dataclasses, tests, and too
 
 - Use dataclasses for custom data types. Enforce their invariants in `__post_init__` so invalid instances are rejected at construction. Prefer frozen dataclasses for value objects.
 - Parse raw input before construction and report construction errors at the input boundary. Functions receiving validated objects should not repeat invariant checks. Keep checks that depend on external state, such as file existence or permissions, at the point of use.
-- Add a tight one-line docstring to private helpers; put capture-group notes (each group by number) and boundary examples in comments.
+- Give every private `_` helper a tight one-line docstring (never multi-line); put capture-group notes (each group by number) and a comment naming a concrete boundary case and why it is valid or rejected (for example empty input, max length, or extra whitespace) beside the helper, even when tests cover it.
 
 ## Greenfield tooling
 
