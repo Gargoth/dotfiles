@@ -9,6 +9,10 @@ default_shell = "fish"
 [keys]
 next_tab = ["prefix+n", "prefix+ctrl+n"]
 previous_tab = ["prefix+p", "prefix+ctrl+p"]
+focus_pane_left = ["prefix+h", "prefix+ctrl+h"]
+focus_pane_down = ["prefix+j", "prefix+ctrl+j"]
+focus_pane_up = ["prefix+k", "prefix+ctrl+k"]
+focus_pane_right = ["prefix+l", "prefix+ctrl+l"]
 previous_agent = ["prefix+;", "prefix+ctrl+;"]
 next_agent = ["prefix+'", "prefix+ctrl+'"]
 open_worktree = "prefix+shift+o"
