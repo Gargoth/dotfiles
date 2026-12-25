@@ -11,6 +11,6 @@ Use the read-only `@reviewer` subagent (passing the current plan and relevant fi
 - Drop redundant or mock-only tests in favor of meaningful tests at the lowest useful level.
 - Make sure the *why* (intent) is clearly documented in the right docs and module docstrings.
 
-Summarize only the concrete changes you made and present the updated plan.
+Summarize the concrete changes you made, then end with the complete updated plan rather than only the delta.
 
 Additional focus: $ARGUMENTS
