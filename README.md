@@ -77,9 +77,10 @@ symlink) and leaves other files alone.
 
 - **Models:** Tracked profile files under `opencode/profiles/` define the models.
   Run `ocprofile <profile>` (or `ocprofile` to pick with `gum`) to switch between
-  `personal` (OpenCode Go DeepSeek V4.1 Flash, with fast high-effort reasoning
-  for `plan` and `reviewer`), `work-copilot`, and `work-openrouter`. The active
-  profile is an untracked symlink at `$XDG_CONFIG_HOME/opencode/opencode.json`
+  `personal` (OpenCode Go DeepSeek V4.1 Flash, with standard Flash high
+  reasoning for `plan` and fast Flash high reasoning for `reviewer`),
+  `work-copilot`, and `work-openrouter`. The active profile is an untracked
+  symlink at `$XDG_CONFIG_HOME/opencode/opencode.json`
   pointing to `profiles/<profile>.json`, so switching never edits tracked files.
   Home Manager creates the link when it is missing, defaulting to `personal` on
   mac/ubuntu and `work-copilot` on the work host. New sessions use the changed

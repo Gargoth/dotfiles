@@ -3,10 +3,13 @@
   "model": "opencode-go/deepseek-v4.1-flash",
   "agents": {
     "plan": {
-      "model": "opencode-go/deepseek-v4.1-flash-fast#high"
+      "model": "opencode-go/deepseek-v4.1-flash#high"
     },
     "reviewer": {
       "model": "opencode-go/deepseek-v4.1-flash-fast#high"
+    },
+    "escalate": {
+      "model": "openrouter/google/gemini-4-neon"
     }
   }
 }
