@@ -12,7 +12,7 @@
       "effect": "allow"
     }
   ],
-  // Default model is set per host in opencode/machines/ (dotfiles repository).
+  // Default model profiles live in opencode/profiles/ (dotfiles repository).
   "agents": {
     "build": {
       "mode": "primary"

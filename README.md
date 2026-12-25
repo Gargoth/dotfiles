@@ -75,15 +75,19 @@ Install OpenCode separately. Home Manager links selected files into
 `$XDG_CONFIG_HOME/opencode` (must be a real directory outside this repo, not a
 symlink) and leaves other files alone.
 
-- **Models:** Each host links its defaults from `opencode/machines/` as
-  `opencode.json` (mapped in [`flake.nix`](flake.nix)). Edit that machine file
-  directly to change models, and sign in to its provider. On the work host, use
-  `/work-provider copilot` or `/work-provider openrouter` to switch the provider
-  for all configured models. It maps to matching provider model IDs and stops if
-  any exact match is unavailable; the change applies to new sessions.
-- **MCP servers:** Configured per machine in the linked machine file; the
-  work host preconfigures `atlassian` and `figma`. Add more with
-  `opencode mcp add --global` (writes to the linked machine file).
+- **Models:** Tracked profile files under `opencode/profiles/` define the models.
+  Run `ocprofile <profile>` (or `ocprofile` to pick with `fzf`) to switch between
+  `personal` (OpenCode Go DeepSeek V4.1 Flash, with fast high-effort reasoning
+  for `plan` and `reviewer`), `work-copilot`, and `work-openrouter`. The active
+  profile is an untracked symlink at `$XDG_CONFIG_HOME/opencode/opencode.json`
+  pointing to `profiles/<profile>.json`, so switching never edits tracked files.
+  Home Manager creates the link when it is missing, defaulting to `personal` on
+  mac/ubuntu and `work-copilot` on the work host. New sessions use the changed
+  defaults; use `/reload` in an open session if needed. Sign in to each profile's
+  provider.
+- **MCP servers:** `work-copilot` and `work-openrouter` preconfigure `atlassian`
+  and `figma`; `personal` has none. Edit the profile file to add or change
+  servers.
 - **Skills:** `element-screenshots` also needs its CLI and Chromium.
 
 ## Herdr

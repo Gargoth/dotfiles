@@ -99,6 +99,7 @@ abbreviations load only when Multipass is installed).
 | `caffeinate` | Prevents sleep until `Ctrl+C`. macOS blocks idle, display, and disk sleep (not closed-lid sleep). Linux uses `systemd-inhibit` for the lid switch and, on GNOME, turns the display off via `org.gnome.Mutter.DisplayConfig` while closed. |
 | `hd` | Needs `herdr`. Opens a Herdr workspace in the current folder (focusing it if already in Herdr, or starting/attaching otherwise). |
 | `mp-mount <instance> <path>` | Needs Multipass, SSHFS, and an RSA/Ed25519 key. Adds the public key to the `ubuntu` guest and mounts `/`. Unmount with `umount <path>` or `fusermount -u <path>`. |
+| `ocprofile [profile]` | Switches `$XDG_CONFIG_HOME/opencode/opencode.json` to a tracked profile under `profiles/`. Needs Home Manager profile links; no argument uses `fzf`. |
 | `theme` | Uses fzf to write Ghostty theme markers under `$XDG_CONFIG_HOME`. |
 
 ## Startup and integrations

@@ -9,10 +9,10 @@
 
   outputs = { nixpkgs, home-manager, ... }:
     let
-      mkHome = system: username: homeDirectory: opencodeModelFile:
+      mkHome = system: username: homeDirectory: opencodeDefaultProfile:
         home-manager.lib.homeManagerConfiguration {
           pkgs = nixpkgs.legacyPackages.${system};
-          extraSpecialArgs = { inherit opencodeModelFile; };
+          extraSpecialArgs = { inherit opencodeDefaultProfile; };
           modules = [
             ./home.nix
             {
@@ -24,9 +24,9 @@
     in
     {
       homeConfigurations = {
-        mac = mkHome "aarch64-darwin" "gargoth" "/Users/gargoth" "opencode/machines/personal.json";
-        ubuntu = mkHome "x86_64-linux" "gargoth" "/home/gargoth" "opencode/machines/personal.json";
-        work = mkHome "x86_64-linux" "christian.jay.rosales@canonical.com" "/home/christian.jay.rosales@canonical.com" "opencode/machines/work.json";
+        mac = mkHome "aarch64-darwin" "gargoth" "/Users/gargoth" "personal";
+        ubuntu = mkHome "x86_64-linux" "gargoth" "/home/gargoth" "personal";
+        work = mkHome "x86_64-linux" "christian.jay.rosales@canonical.com" "/home/christian.jay.rosales@canonical.com" "work-copilot";
       };
     };
 }

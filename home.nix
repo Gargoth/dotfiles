@@ -1,4 +1,4 @@
-{ config, pkgs, lib, opencodeModelFile, ... }:
+{ config, pkgs, lib, opencodeDefaultProfile, ... }:
 let
   dotfiles = "${config.home.homeDirectory}/repos/dotfiles";
   link = name: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${name}";
@@ -14,6 +14,7 @@ let
     "tui.jsonc"
     "herdr-tui-session.js"
     "herdr-opencode"
+    "profiles"
   ];
 in
 {
@@ -74,7 +75,6 @@ in
   }) // {
     "herdr/config.toml".source = link "herdr/config.toml";
     "herdr/scripts".source = link "herdr/scripts";
-    "opencode/opencode.json".source = link opencodeModelFile;
     "tmux-plugins.conf".text = lib.concatMapStrings
       (plugin: ''run-shell "${plugin.rtp}"'' + "\n")
       (with pkgs.tmuxPlugins; [ sensible pain-control yank ]);
@@ -82,4 +82,13 @@ in
     name = "opencode/${name}";
     value.source = link "opencode/${name}";
   }) opencodeEntries);
+
+  home.activation.opencodeProfile = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    opencode_config="${config.xdg.configHome}/opencode/opencode.json"
+    if [ ! -e "$opencode_config" ]; then
+      run mkdir -p "${config.xdg.configHome}/opencode"
+      run rm -f "$opencode_config"
+      run ln -s "profiles/${opencodeDefaultProfile}.json" "$opencode_config"
+    fi
+  '';
 }
