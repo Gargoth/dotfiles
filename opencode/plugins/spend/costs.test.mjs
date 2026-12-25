@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { dayRange, monthRange, sessionCostInRange, subagentCost } from "./costs.mjs"
+import { dayRange, descendants, monthRange, sessionCostInRange } from "./costs.mjs"
 
-test("counts paginated and nested subagents once", async () => {
-  // A repeated child must not be billed twice.
+test("lists paginated and nested subagents once", async () => {
+  // A repeated child must not be listed twice.
   const pages = {
     root: { data: [{ id: "a", cost: 0.1 }], cursor: { next: "next" } },
     next: { data: [{ id: "a", cost: 0.1 }, { id: "b", cost: 0.2 }], cursor: {} },
@@ -12,13 +12,13 @@ test("counts paginated and nested subagents once", async () => {
     nested: { data: [], cursor: {} },
   }
   const client = { session: { list: async ({ parentID, cursor }) => pages[cursor ?? parentID] } }
-  assert.ok(Math.abs((await subagentCost(client, "root")) - 0.6) < 1e-10)
+  const children = await descendants(client, "root")
+  assert.deepEqual(children.map((child) => child.id), ["a", "b", "nested"])
 })
 
-test("does not report a partial subagent total when a page fails", async () => {
-  // An incomplete tree must be shown as unavailable rather than a misleading total.
+test("propagates errors when listing subagents fails", async () => {
   const client = { session: { list: async () => { throw new Error("offline") } } }
-  await assert.rejects(subagentCost(client, "root"), /offline/)
+  await assert.rejects(descendants(client, "root"), /offline/)
 })
 
 test("uses local calendar midnights across daylight saving transitions", () => {

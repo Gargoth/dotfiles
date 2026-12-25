@@ -35,11 +35,6 @@ export async function descendants(client, sessionID) {
   return children
 }
 
-export async function subagentCost(client, sessionID, children) {
-  const list = children ?? await descendants(client, sessionID)
-  return list.reduce((total, child) => total + child.cost, 0)
-}
-
 async function sessionMessagesCostInRange(client, sessionID, range) {
   const seen = new Set()
   let total = 0
@@ -71,8 +66,8 @@ async function sessionMessagesCostInRange(client, sessionID, range) {
   return total
 }
 
-export async function sessionCostInRange(client, sessionID, range, children) {
-  const list = children ?? await descendants(client, sessionID)
+export async function sessionCostInRange(client, sessionID, range) {
+  const list = await descendants(client, sessionID)
   const totals = await Promise.all(
     [sessionID, ...list.map((child) => child.id)].map((id) =>
       sessionMessagesCostInRange(client, id, range),
