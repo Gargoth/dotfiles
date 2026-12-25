@@ -72,6 +72,22 @@ class TempstackTest(unittest.TestCase):
             check=False,
         )
 
+    def cleantemp(self, env=None):
+        return subprocess.run(
+            [
+                "fish",
+                "--no-config",
+                "-c",
+                'source "$argv[1]"; cleantemp',
+                str(FUNCTIONS / "cleantemp.fish"),
+            ],
+            cwd=self.repo,
+            env=env or self.env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
     def test_selects_first_parent_local_tip_and_preserves_source(self):
         result = self.tempstack()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -83,24 +99,47 @@ class TempstackTest(unittest.TestCase):
         self.assertEqual(self.git("diff", "--name-only"), "tracked")
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
         self.assertIn("?? new-file", self.git("status", "--porcelain"))
-        result = subprocess.run(
-            [
-                "fish",
-                "--no-config",
-                "-c",
-                'source "$argv[1]"; cleantemp',
-                str(FUNCTIONS / "cleantemp.fish"),
-            ],
-            cwd=self.repo,
-            env=self.env,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
+        result = self.cleantemp()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.git("branch", "--show-current"), "feature")
         self.assertEqual(self.git("rev-parse", "HEAD"), self.original)
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_cleantemp_respects_confirmation_cancel_and_accept(self):
+        self.git("switch", "feature")
+        self.git("branch", "temp")
+        self.git("switch", "temp")
+        self.commit("extra", "extra")
+        self.git("config", "branch.temp.dotfiles-return-to", "feature")
+        extra_commit = self.git("rev-parse", "HEAD")
+        bin_dir = Path(self.tmp.name) / "bin"
+        bin_dir.mkdir()
+        gum = bin_dir / "gum"
+        env = self.env | {"PATH": f"{bin_dir}:{os.environ['PATH']}"}
+        (self.repo / "dirty").write_text("keep")
+
+        gum.write_text(
+            "#!/bin/sh\n"
+            'case " $* " in\n'
+            '  *" --default=false "*) ;;\n'
+            '  *) echo "missing --default=false" >&2; exit 64 ;;\n'
+            "esac\n"
+            "exit 1\n"
+        )
+        gum.chmod(0o755)
+        result = self.cleantemp(env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Cleanup cancelled.", result.stdout)
+        self.assertEqual(self.git("branch", "--show-current"), "temp")
+        self.assertEqual(self.git("rev-parse", "HEAD"), extra_commit)
+        self.assertEqual((self.repo / "dirty").read_text(), "keep")
+
+        gum.write_text(gum.read_text().replace("exit 1\n", "exit 0\n"))
+        result = self.cleantemp(env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git("branch", "--show-current"), "feature")
+        self.assertNotIn("temp", self.git("branch", "--format=%(refname:short)").splitlines())
+        self.assertFalse((self.repo / "dirty").exists())
 
     def test_ignores_second_parent_tip_of_merge(self):
         self.git("branch", "-D", "alias-at-head")

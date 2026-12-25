@@ -34,8 +34,11 @@ function cleantemp --description "Discard a temp review diff and return to its s
         return 1
     end
     if test "$unique_commits" -gt 0
-        read -P "Delete $unique_commits commit(s) unique to temp? [y/N] " answer
-        if test "$answer" != y; and test "$answer" != Y
+        if not command -q gum
+            echo "cleantemp requires gum." >&2
+            return 127
+        end
+        if not command gum confirm --default=false "Delete $unique_commits commit(s) unique to temp?"
             echo "Cleanup cancelled."
             return 0
         end

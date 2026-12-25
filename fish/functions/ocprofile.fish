@@ -9,13 +9,7 @@ function ocprofile
         set config_home "$XDG_CONFIG_HOME"
     end
     set -l opencode_dir "$config_home/opencode"
-    set -l profiles
-    for file in "$opencode_dir/profiles"/*.json
-        if test -f "$file"
-            set -l name (string replace -r '^.*/' '' -- "$file")
-            set -a profiles (string replace -r '\.json$' '' -- "$name")
-        end
-    end
+    set -l profiles (_dotfiles_opencode_profiles)
     if test (count $profiles) -eq 0
         echo "No OpenCode profiles found in $opencode_dir/profiles." >&2
         return 1
@@ -24,11 +18,11 @@ function ocprofile
     set -l profile
     if test (count $argv) -eq 1
         set profile "$argv[1]"
-    else if not command -q fzf
-        echo "Selecting an OpenCode profile requires fzf; pass a profile name." >&2
+    else if not command -q gum
+        echo "Selecting an OpenCode profile requires gum; pass a profile name." >&2
         return 127
     else
-        set profile (printf '%s\n' $profiles | fzf --tmux --prompt='OpenCode profile> ')
+        set profile (printf '%s\n' $profiles | gum choose --header='OpenCode profile>')
         set -l picker_status $status
         if test $picker_status -eq 130; or test $picker_status -eq 1
             return 0

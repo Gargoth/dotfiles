@@ -34,10 +34,6 @@ function cleangitbranch --description "Interactively force-delete selected local
         return 0
     end
 
-    if not command -q fzf
-        echo "cleangitbranch requires fzf." >&2
-        return 127
-    end
     __select_branch 'Branches to force-delete> ' yes $candidates
     or return
     set -l selected $__dotfiles_selected_branches

@@ -30,7 +30,6 @@ Test from the repo root (needs Python 3, Fish, Git):
 | --- | --- |
 | `repos [directory]` | Jump to `$HOME/repos` or a subfolder. |
 | `config [path]` | Jump to `$HOME/repos/dotfiles` or a subfolder. |
-| `dfzf` | Pick a file with `fzf --tmux` and cd to its folder. |
 
 See Neovim [keybindings](../nvim/docs/keybindings.md) and
 [workflows](../nvim/docs/workflows.md).
@@ -43,9 +42,9 @@ See Neovim [keybindings](../nvim/docs/keybindings.md) and
 | `gdpr [base-ref]` | Diff `HEAD` against `origin/HEAD` (fallback `origin/main`). | Does not fetch; committed changes only. |
 | `git_stats [git-log-args...]` | Print commit stats over time. | Needs `awk` and English Git output. |
 | `gh-starred` | List starred GitHub repos. | Needs logged-in `gh`; no pagination. |
-| `gsw [query]` | Pick and switch to a local branch with fzf. | Does not fetch. |
-| `gch` | Pick a remote branch and switch to or create a local tracking branch. | Does not fetch. |
-| `cleangitbranch` | Pick local branches and force-delete them. | **Destructive:** can delete unmerged branches; skips checked-out worktree branches. |
+| `gsw [query]` | Pick and switch to a local branch with gum. | Does not fetch. |
+| `gch` | Pick a remote branch with gum and switch to or create a local tracking branch. | Does not fetch. |
+| `cleangitbranch` | Pick one or more local branches with gum and force-delete them. | **Destructive:** can delete unmerged branches; skips checked-out worktree branches. |
 | `gri [count]` | Interactive rebase of the last `count` commits (default 1). | Rewrites history and may update related refs. |
 | `temp [count]` | Create `temp` and mixed-reset the last `count` commits (default 1; accepts 0). | Needs a clean tree, named branch, and no `temp` branch. Changes become unstaged and new files untracked. |
 | `tempstack` | Like `temp`, resetting to the nearest older local branch tip on first-parent history. | Same requirements/effects as `temp`; fails if none exists. |
@@ -99,8 +98,7 @@ abbreviations load only when Multipass is installed).
 | `caffeinate` | Prevents sleep until `Ctrl+C`. macOS blocks idle, display, and disk sleep (not closed-lid sleep). Linux uses `systemd-inhibit` for the lid switch and, on GNOME, turns the display off via `org.gnome.Mutter.DisplayConfig` while closed. |
 | `hd` | Needs `herdr`. Opens a Herdr workspace in the current folder (focusing it if already in Herdr, or starting/attaching otherwise). |
 | `mp-mount <instance> <path>` | Needs Multipass, SSHFS, and an RSA/Ed25519 key. Adds the public key to the `ubuntu` guest and mounts `/`. Unmount with `umount <path>` or `fusermount -u <path>`. |
-| `ocprofile [profile]` | Switches `$XDG_CONFIG_HOME/opencode/opencode.json` to a tracked profile under `profiles/`. Needs Home Manager profile links; no argument uses `fzf`. |
-| `theme` | Uses fzf to write Ghostty theme markers under `$XDG_CONFIG_HOME`. |
+| `ocprofile [profile]` | Switches `$XDG_CONFIG_HOME/opencode/opencode.json` to a tracked profile under `profiles/`. Needs Home Manager profile links; no argument uses `gum choose`, and profile names support Tab completion. |
 
 ## Startup and integrations
 

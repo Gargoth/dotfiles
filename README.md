@@ -76,7 +76,7 @@ Install OpenCode separately. Home Manager links selected files into
 symlink) and leaves other files alone.
 
 - **Models:** Tracked profile files under `opencode/profiles/` define the models.
-  Run `ocprofile <profile>` (or `ocprofile` to pick with `fzf`) to switch between
+  Run `ocprofile <profile>` (or `ocprofile` to pick with `gum`) to switch between
   `personal` (OpenCode Go DeepSeek V4.1 Flash, with fast high-effort reasoning
   for `plan` and `reviewer`), `work-copilot`, and `work-openrouter`. The active
   profile is an untracked symlink at `$XDG_CONFIG_HOME/opencode/opencode.json`

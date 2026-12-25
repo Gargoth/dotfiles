@@ -29,7 +29,7 @@ in
     tuicr
     ripgrep
     fd
-    fzf
+    gum
     tmux
     atuin
     eza
