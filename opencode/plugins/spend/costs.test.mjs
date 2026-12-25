@@ -1,6 +1,14 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { dayRange, descendants, monthRange, sessionCostInRange } from "./costs.mjs"
+import {
+  cycleRange,
+  dayRange,
+  descendants,
+  monthRange,
+  rollingRange,
+  sessionCostInRange,
+  weeklyRange,
+} from "./costs.mjs"
 
 test("lists paginated and nested subagents once", async () => {
   // A repeated child must not be listed twice.
@@ -33,6 +41,27 @@ test("uses local calendar midnights across daylight saving transitions", () => {
     if (previous === undefined) delete process.env.TZ
     else process.env.TZ = previous
   }
+})
+
+test("derives rolling and weekly Go windows from their reset times", () => {
+  const resetsAt = new Date("2026-12-25T06:03:14Z").getTime()
+  assert.deepEqual(rollingRange(resetsAt), { from: resetsAt - 5 * 60 * 60 * 1000, to: resetsAt })
+  assert.deepEqual(weeklyRange(resetsAt), { from: resetsAt - 7 * 24 * 60 * 60 * 1000, to: resetsAt })
+})
+
+test("derives the Go billing cycle by subtracting one UTC calendar month and clamping month ends", () => {
+  assert.deepEqual(cycleRange(new Date("2026-03-31T12:00:00Z").getTime()), {
+    from: new Date("2026-02-28T12:00:00Z").getTime(),
+    to: new Date("2026-03-31T12:00:00Z").getTime(),
+  })
+  assert.deepEqual(cycleRange(new Date("2024-03-31T12:00:00Z").getTime()), {
+    from: new Date("2024-02-29T12:00:00Z").getTime(),
+    to: new Date("2024-03-31T12:00:00Z").getTime(),
+  })
+  assert.deepEqual(cycleRange(new Date("2027-01-15T12:00:00Z").getTime()), {
+    from: new Date("2026-12-15T12:00:00Z").getTime(),
+    to: new Date("2027-01-15T12:00:00Z").getTime(),
+  })
 })
 
 test("uses local month boundaries across daylight saving and year changes", () => {

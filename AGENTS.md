@@ -119,6 +119,16 @@ function’s syntax and exercise behavior in a disposable repository or temporar
 directory when the change affects Git state, files, processes, or credentials.
 Do not test destructive helpers against the user’s real repositories or keys.
 
+Spend sidebar plugin tests run offline with Node:
+
+```sh
+node --test opencode/plugins/spend/*.test.mjs
+```
+
+They use a committed Go catalog fixture and need no network or OpenCode service.
+See `opencode/plugins/spend/README.md` for behavior, configuration, and known
+limits.
+
 ## Documentation
 
 Keep the root README, Fish and Neovim guides, and workflows aligned with the

@@ -18,7 +18,12 @@
   },
   "plugins": [
     "./plugins/running-subagents",
-    "./plugins/spend",
+    {
+      "package": "./plugins/spend",
+      "options": {
+        "goPlan": "go"
+      }
+    },
     "./herdr-opencode"
   ]
 }
