@@ -352,11 +352,11 @@ if [[ -n "$nix_bin" ]]; then
     }
     if nix_real flake metadata --no-write-lock-file --no-update-lock-file "$repo_dir" >"$tmpdir/metadata" 2>&1; then
         for expected in \
-            'ubuntu-server:x86_64-linux:gargoth:/home/gargoth' \
-            'ubuntu-desktop:x86_64-linux:gargoth:/home/gargoth' \
-            'work:x86_64-linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com' \
-            'mac:aarch64-darwin:gargoth:/Users/gargoth'; do
-            IFS=: read -r config system account home <<< "$expected"
+            'ubuntu-server:x86_64-linux:gargoth:/home/gargoth:false' \
+            'ubuntu-desktop:x86_64-linux:gargoth:/home/gargoth:true' \
+            'work:x86_64-linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com:true' \
+            'mac:aarch64-darwin:gargoth:/Users/gargoth:false'; do
+            IFS=: read -r config system account home desktop <<< "$expected"
             for pair in "pkgs.stdenv.hostPlatform.system:$system" "config.home.username:$account" "config.home.homeDirectory:$home"; do
                 attribute=${pair%%:*}
                 value=${pair#*:}
@@ -370,13 +370,13 @@ if [[ -n "$nix_bin" ]]; then
                 fi
             done
             if ! actual=$(nix_real eval --no-write-lock-file --no-update-lock-file --raw \
-                --apply 'c: if builtins.hasAttr "umbriel/config.toml" c.config.xdg.configFile then "true" else "false"' \
+                --apply 'c: let files = c.config.xdg.configFile; in if builtins.hasAttr "regolith3/sway/config.d/60-outputs" files && builtins.hasAttr "niri/config.kdl" files then "true" else "false"' \
                 "$repo_dir#homeConfigurations.$config"); then
-                printf 'Could not evaluate Umbriel config link for %s.\n' "$config" >&2
+                printf 'Could not evaluate desktop config links for %s.\n' "$config" >&2
                 exit 1
             fi
-            if [[ "$actual" != false ]]; then
-                printf 'Unexpected Umbriel config link for %s: %s\n' "$config" "$actual" >&2
+            if [[ "$actual" != "$desktop" ]]; then
+                printf 'Unexpected desktop config links for %s: %s\n' "$config" "$actual" >&2
                 exit 1
             fi
         done

@@ -38,6 +38,11 @@ be installed yet). It then runs a full APT upgrade (keeping existing configs and
 restarting affected services), activates Home Manager, and tries to set Fish as
 the login shell. It does not remove Ubuntu's Fish package.
 
+Desktop targets (`ubuntu-desktop` and `work`) link the Regolith Sway output
+override and Niri/DMS config from [`regolith3/`](regolith3/) and
+[`niri/`](niri/); `ubuntu-server` and `mac` skip them. Setup does not install
+those desktop sessions.
+
 Record your current shell first with `getent passwd "$USER"`. If `chsh` fails,
 setup tries `authctl user set-shell` when `authctl` is available. If it cannot
 change the shell, setup exits after Home Manager finishes and prints manual
