@@ -27,6 +27,7 @@
 
 - Prefer dedicated search tools, or `git grep` for tracked files. Avoid unrestricted symlink-following recursive searches; keep searches within authorized paths and exclude generated state.
 - Bound potentially expensive commands with a process-level deadline and bounded output. The shell tool's timeout can move a command to the background instead of stopping it. Inspect the existing job before retrying.
+- For commands that need interactive `sudo` or other user-entered secrets inside Herdr (`HERDR_ENV=1`), create a sibling pane in the current tab and run the command there for the user to enter the password/input; never ask for secrets in chat.
 
 ## Subagent Delegation Rules
 
