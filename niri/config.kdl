@@ -70,3 +70,9 @@ include optional=true "dms/outputs.kdl"
 include optional=true "dms/cursor.kdl"
 include optional=true "dms/input.kdl"
 include optional=true "dms/windowrules.kdl"
+
+binds {
+    Mod+Alt+S repeat=false hotkey-overlay-title="Swap Monitor Workspaces" {
+        spawn-sh "exec \"$HOME/.config/niri/swap-workspaces.sh\""
+    }
+}
