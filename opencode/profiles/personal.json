@@ -10,6 +10,9 @@
     },
     "escalate": {
       "model": "openrouter/google/gemini-4-neon"
+    },
+    "clanker": {
+      "model": "opencode-go/deepseek-v4.1-flash#low"
     }
   }
 }
