@@ -110,9 +110,10 @@ exclusive sandbox lock. Report commands that were not run or were blocked; do
 not claim unexecuted checks passed.
 
 Verify Home Manager changes with
-`nix build .#homeConfigurations.<name>.activationPackage`, using `mac` on macOS
-and `ubuntu` for personal Ubuntu or `work` for the work laptop. Builds do not
-activate the configuration; activation and switches change the home directory.
+`nix build .#homeConfigurations.<name>.activationPackage`, using `mac` on macOS,
+`ubuntu-server` for personal Ubuntu servers, `ubuntu-desktop` for personal
+Ubuntu desktops, or `work` for the work laptop. Builds do not activate the
+configuration; activation and switches change the home directory.
 
 Fish has no equivalent test harness. For Fish changes, at minimum inspect the
 function’s syntax and exercise behavior in a disposable repository or temporary
