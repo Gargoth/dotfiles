@@ -25,8 +25,7 @@
     in
     {
       homeConfigurations = {
-        # macOS is a desktop, but the Linux desktop stack
-        # (Umbriel/Noctalia) is deliberately not enabled here.
+        # macOS is a desktop, but the Linux desktop config is not enabled here.
         mac = mkHome {
           system = "aarch64-darwin";
           username = "gargoth";

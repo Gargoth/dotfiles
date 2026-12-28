@@ -38,13 +38,6 @@ be installed yet). It then runs a full APT upgrade (keeping existing configs and
 restarting affected services), activates Home Manager, and tries to set Fish as
 the login shell. It does not remove Ubuntu's Fish package.
 
-Desktop targets (`ubuntu-desktop` and `work`) also add the official Noctalia APT
-repository and install `noctalia`, `umbriel`, and
-`xdg-desktop-portal-umbriel`. `ubuntu-server` skips those packages. After setup,
-log out and pick the Umbriel session in GDM; Ubuntu GNOME remains available as a
-fallback. Umbriel reads [`umbriel/config.toml`](umbriel/config.toml) (validate
-with `umbriel config validate`); Noctalia settings are unmanaged.
-
 Record your current shell first with `getent passwd "$USER"`. If `chsh` fails,
 setup tries `authctl user set-shell` when `authctl` is available. If it cannot
 change the shell, setup exits after Home Manager finishes and prints manual

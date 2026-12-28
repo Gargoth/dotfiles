@@ -13,10 +13,8 @@ Set up Ubuntu 26.04 on x86_64 for a configured Home Manager account:
   work            Work-laptop desktop configuration for christian.jay.rosales@canonical.com
 
 Run as the target user from ~/repos/dotfiles. Setup upgrades Ubuntu, activates
-Home Manager, and attempts to set Fish as the login shell. Desktop targets also
-install Noctalia, Umbriel, and their portal from the official Noctalia APT
-repository. It requires sudo authorization that is already available without a
-prompt (run 'sudo -v' first).
+Home Manager, and attempts to set Fish as the login shell. It requires sudo
+authorization that is already available without a prompt (run 'sudo -v' first).
 EOF
 }
 
@@ -78,7 +76,6 @@ entry_system=""
 entry_user=""
 entry_home=""
 entry_profile=""
-entry_desktop=false
 seen_system=false
 seen_user=false
 seen_home=false
@@ -128,7 +125,6 @@ while IFS= read -r line || [[ -n "$line" ]]; do
             entry_valid=false
         else
             seen_desktop=true
-            entry_desktop=${BASH_REMATCH[1]}
         fi
     else
         entry_valid=false
@@ -147,7 +143,6 @@ fi
 selected_system=$entry_system
 ubuntu_user=$entry_user
 expected_home=$entry_home
-hm_desktop=$entry_desktop
 if [[ "$selected_system" != x86_64-linux || "$(uname -m)" != x86_64 ]]; then
     printf 'Unsupported architecture: flake target %s, host %s.\n' "$selected_system" "$(uname -m)" >&2
     exit 1
@@ -199,20 +194,6 @@ header 'Upgrading system and installing bootstrap packages...'
 apt_get update -y
 apt_get install -y ca-certificates curl
 apt_get full-upgrade -y
-
-if [[ "$hm_desktop" == true ]]; then
-    header 'Installing Noctalia desktop packages...'
-    desktop_tmp=$(mktemp -d)
-    trap 'rm -rf "$desktop_tmp"' EXIT
-    keyring_deb="$desktop_tmp/nickh-archive-keyring.deb"
-    sources_file="$desktop_tmp/noctalia-resolute.sources"
-    curl -fsSL https://pkg.noctalia.dev/deb/nickh-archive-keyring.deb -o "$keyring_deb"
-    sudo -n dpkg -i "$keyring_deb"
-    curl -fsSL https://pkg.noctalia.dev/deb/noctalia-resolute.sources -o "$sources_file"
-    sudo -n install -m 0644 "$sources_file" /etc/apt/sources.list.d/noctalia-resolute.sources
-    apt_get update -y
-    apt_get install -y noctalia umbriel xdg-desktop-portal-umbriel
-fi
 
 header 'Installing Nix...'
 if [[ ! -x /nix/var/nix/profiles/default/bin/nix ]]; then

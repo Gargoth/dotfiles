@@ -168,13 +168,13 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     for config in ubuntu-server ubuntu-desktop work; do
         case "$config" in
             ubuntu-server)
-                username=gargoth expected_home=/home/gargoth desktop=false
+                username=gargoth expected_home=/home/gargoth
                 ;;
             ubuntu-desktop)
-                username=gargoth expected_home=/home/gargoth desktop=true
+                username=gargoth expected_home=/home/gargoth
                 ;;
             work)
-                username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com desktop=true
+                username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com
                 ;;
         esac
         TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" "$config"
@@ -205,22 +205,8 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
                 cat "$tmpdir/effects" >&2
                 exit 1
             fi
-            if [[ "$desktop" == true ]]; then
-                if ! awk '
-                    /nickh-archive-keyring\.deb -o / { k = NR }
-                    /^sudo -n dpkg -i / { d = NR }
-                    /noctalia-resolute\.sources -o / { s = NR }
-                    /sudo -n install -m 0644 .*noctalia-resolute\.sources/ { p = NR }
-                    /apt-get update -y/ { u = NR }
-                    /apt-get install -y noctalia umbriel xdg-desktop-portal-umbriel/ { i = NR }
-                    END { exit !(k && d && s && p && u && i && k < d && d < s && s < p && p < u && u < i) }
-                ' "$tmpdir/effects"; then
-                    printf 'Missing or misordered Noctalia APT setup for desktop target %s.\n' "$config" >&2
-                    cat "$tmpdir/effects" >&2
-                    exit 1
-                fi
-            elif grep -Eq 'noctalia|umbriel|dpkg' "$tmpdir/effects"; then
-                printf 'Server target %s installed desktop packages.\n' "$config" >&2
+            if grep -Eq 'noctalia|umbriel|dpkg' "$tmpdir/effects"; then
+                printf 'Unexpected desktop package setup for %s.\n' "$config" >&2
                 cat "$tmpdir/effects" >&2
                 exit 1
             fi
@@ -366,11 +352,11 @@ if [[ -n "$nix_bin" ]]; then
     }
     if nix_real flake metadata --no-write-lock-file --no-update-lock-file "$repo_dir" >"$tmpdir/metadata" 2>&1; then
         for expected in \
-            'ubuntu-server:x86_64-linux:gargoth:/home/gargoth:false' \
-            'ubuntu-desktop:x86_64-linux:gargoth:/home/gargoth:true' \
-            'work:x86_64-linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com:true' \
-            'mac:aarch64-darwin:gargoth:/Users/gargoth:false'; do
-            IFS=: read -r config system account home desktop <<< "$expected"
+            'ubuntu-server:x86_64-linux:gargoth:/home/gargoth' \
+            'ubuntu-desktop:x86_64-linux:gargoth:/home/gargoth' \
+            'work:x86_64-linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com' \
+            'mac:aarch64-darwin:gargoth:/Users/gargoth'; do
+            IFS=: read -r config system account home <<< "$expected"
             for pair in "pkgs.stdenv.hostPlatform.system:$system" "config.home.username:$account" "config.home.homeDirectory:$home"; do
                 attribute=${pair%%:*}
                 value=${pair#*:}
@@ -389,7 +375,7 @@ if [[ -n "$nix_bin" ]]; then
                 printf 'Could not evaluate Umbriel config link for %s.\n' "$config" >&2
                 exit 1
             fi
-            if [[ "$actual" != "$desktop" ]]; then
+            if [[ "$actual" != false ]]; then
                 printf 'Unexpected Umbriel config link for %s: %s\n' "$config" "$actual" >&2
                 exit 1
             fi
