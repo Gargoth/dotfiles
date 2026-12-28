@@ -30,18 +30,41 @@ Run as your normal user (not root) from `~/repos/dotfiles`:
 ```
 
 Requires x86_64 Ubuntu, an existing user with the configured home, Git on
-`PATH`, tracked `flake.nix`, `home.nix`, `desktop.nix`, and `flake.lock`, and
-cached sudo (`sudo -v` first). Setup never prompts and stops if sudo expires.
-Before making changes, it checks your account, checkout, and tracked flake files
-(reading the selected `mkHome` block in `flake.nix` directly since Nix may not
-be installed yet). It then runs a full APT upgrade (keeping existing configs and
-restarting affected services), activates Home Manager, and tries to set Fish as
+`PATH`, tracked `flake.nix`, `home.nix`, `desktop.nix`, `flake.lock`, and (for
+`work`) tracked `dms/pam/dankshell`, plus cached sudo (`sudo -v` first).
+`ubuntu-server` and `ubuntu-desktop` do not need `dms/pam/dankshell`. Setup
+never prompts and stops if sudo expires. Before making changes, it checks your
+account, checkout, and tracked flake files (reading the selected `mkHome` block
+in `flake.nix` directly since Nix may not be installed yet). It then runs a full
+APT upgrade (keeping existing configs and restarting affected services), runs
+desktop setup and (for `work`) installs the PAM file before Home Manager
+activation where applicable, activates Home Manager, and tries to set Fish as
 the login shell. It does not remove Ubuntu's Fish package.
 
-Desktop targets (`ubuntu-desktop` and `work`) link the Regolith Sway output
-override and Niri/DMS config from [`regolith3/`](regolith3/) and
-[`niri/`](niri/); `ubuntu-server` and `mac` skip them. Setup does not install
-those desktop sessions.
+Desktop targets (`ubuntu-desktop` and `work`) install `dms`, `niri`, and
+`ghostty` from APT after adding `ppa:duxlabs/dux-repo` and `ppa:duxlabs/dms`
+(requires `software-properties-common`). `ppa:duxlabs/dux-repo` also provides
+newer Ghostty updates, so Ghostty may update from that PPA instead of Ubuntu's
+archive. `ubuntu-server` and `mac` skip desktop setup.
+
+When `$XDG_CONFIG_HOME/niri/config.kdl` and `$XDG_CONFIG_HOME/niri/dms/`
+(default `~/.config/niri/...`) are both absent, setup seeds the missing DMS
+Niri includes with `TERMINAL=ghostty dms setup headless --compositor niri
+--skip-existing --no-systemd`, then removes only the generated stock
+`config.kdl` so Home Manager links the tracked one without an extra
+`.hm-backup` file. [`desktop.nix`](desktop.nix) links only `niri/config.kdl`;
+DMS shell settings and generated `~/.config/niri/dms/` files stay unmanaged. If
+DMS generated `dms/outputs.kdl`, it overrides the tracked output geometry. Home
+Manager moves a pre-existing `~/.config/niri/config.kdl` to `.hm-backup`;
+review it before deleting.
+
+`work` installs `/etc/pam.d/dankshell` from tracked `dms/pam/dankshell`,
+overwriting any existing file. It uses authd's native PAM module because forked
+PAM helpers deadlock on authd accounts, and it has no local-password fallback.
+`ubuntu-desktop` keeps DMS's default local authentication so local accounts
+still work. GDM and Ubuntu GNOME stay untouched as fallback. If the DMS lock
+screen cannot authenticate, run `dms ipc call lock unlock` from another logged-in
+terminal or TTY, or choose Ubuntu GNOME in GDM.
 
 Record your current shell first with `getent passwd "$USER"`. If `chsh` fails,
 setup tries `authctl user set-shell` when `authctl` is available. If it cannot

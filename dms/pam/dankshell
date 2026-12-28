@@ -1,0 +1,8 @@
+#%PAM-1.0
+# DMS lock screen auth for authd-managed accounts.
+# Use native pam_authd.so directly so forked helpers do not deadlock on pam_authd_exec.so.
+# No local-password fallback: password unlock stays tied to authd.
+auth     [success=done ignore=ignore default=die authinfo_unavail=ignore module_unknown=ignore] pam_authd.so
+auth     required pam_deny.so
+account  [success=done ignore=ignore default=die module_unknown=ignore] pam_authd.so
+account  required pam_deny.so

@@ -12,9 +12,10 @@ Set up Ubuntu 26.04 on x86_64 for a configured Home Manager account:
   ubuntu-desktop  Personal desktop configuration for gargoth
   work            Work-laptop desktop configuration for christian.jay.rosales@canonical.com
 
-Run as the target user from ~/repos/dotfiles. Setup upgrades Ubuntu, activates
-Home Manager, and attempts to set Fish as the login shell. It requires sudo
-authorization that is already available without a prompt (run 'sudo -v' first).
+Run as the target user from ~/repos/dotfiles. Setup upgrades Ubuntu, installs
+DMS/Niri on desktop targets, activates Home Manager, and attempts to set Fish
+as the login shell. It requires sudo authorization already available without a
+prompt (run 'sudo -v' first).
 EOF
 }
 
@@ -76,6 +77,7 @@ entry_system=""
 entry_user=""
 entry_home=""
 entry_profile=""
+entry_desktop=false
 seen_system=false
 seen_user=false
 seen_home=false
@@ -125,6 +127,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
             entry_valid=false
         else
             seen_desktop=true
+            entry_desktop=${BASH_REMATCH[1]}
         fi
     else
         entry_valid=false
@@ -143,6 +146,7 @@ fi
 selected_system=$entry_system
 ubuntu_user=$entry_user
 expected_home=$entry_home
+desktop=$entry_desktop
 if [[ "$selected_system" != x86_64-linux || "$(uname -m)" != x86_64 ]]; then
     printf 'Unsupported architecture: flake target %s, host %s.\n' "$selected_system" "$(uname -m)" >&2
     exit 1
@@ -163,10 +167,18 @@ if [[ "$repo_dir" != "$expected_repo" ]]; then
         "$expected_repo" "$repo_dir" >&2
     exit 1
 fi
+tracked_inputs=(flake.nix home.nix desktop.nix flake.lock)
+if [[ "$hm_config" == work ]]; then
+    if [[ ! -f "$repo_dir/dms/pam/dankshell" || ! -r "$repo_dir/dms/pam/dankshell" ]]; then
+        printf 'Cannot read %s/dms/pam/dankshell.\n' "$repo_dir" >&2
+        exit 1
+    fi
+    tracked_inputs+=(dms/pam/dankshell)
+fi
 if ! command -v git >/dev/null ||
     [[ "$(git -C "$repo_dir" rev-parse --show-toplevel 2>/dev/null)" != "$repo_dir" ]] ||
-    ! git -C "$repo_dir" ls-files --error-unmatch -- flake.nix home.nix desktop.nix flake.lock >/dev/null 2>&1; then
-    printf 'A Git checkout with flake.nix, home.nix, desktop.nix, and flake.lock tracked is required.\n' >&2
+    ! git -C "$repo_dir" ls-files --error-unmatch -- "${tracked_inputs[@]}" >/dev/null 2>&1; then
+    printf 'A Git checkout with the required setup files tracked is required: %s.\n' "${tracked_inputs[*]}" >&2
     exit 1
 fi
 
@@ -202,6 +214,35 @@ fi
 export PATH="/nix/var/nix/profiles/default/bin:$PATH"
 # shellcheck source=/dev/null
 source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+
+if [[ "$desktop" == true ]]; then
+    header 'Installing DMS and Niri...'
+    apt_get install -y software-properties-common
+    sudo -n env DEBIAN_FRONTEND=noninteractive \
+        add-apt-repository -y -n ppa:duxlabs/dux-repo
+    sudo -n env DEBIAN_FRONTEND=noninteractive \
+        add-apt-repository -y -n ppa:duxlabs/dms
+    apt_get update -y
+    apt_get install -y dms niri ghostty
+
+    niri_dir="${XDG_CONFIG_HOME:-$HOME/.config}/niri"
+    if [[ ! -e "$niri_dir/config.kdl" && ! -L "$niri_dir/config.kdl" && ! -e "$niri_dir/dms" && ! -L "$niri_dir/dms" ]]; then
+        header 'Seeding DMS Niri configuration...'
+        TERMINAL=ghostty dms setup headless --compositor niri --skip-existing --no-systemd
+        rm -f "$niri_dir/config.kdl"
+    else
+        printf 'Skipping DMS Niri setup; existing config found under %s.\n' "$niri_dir"
+    fi
+
+    if [[ "$hm_config" == work ]]; then
+        header 'Installing authd lock PAM service...'
+        if ! dms auth validate --path "$repo_dir/dms/pam/dankshell"; then
+            printf 'Refusing to replace /etc/pam.d/dankshell: %s/dms/pam/dankshell failed validation.\n' "$repo_dir" >&2
+            exit 1
+        fi
+        sudo -n install -o root -g root -m 0644 "$repo_dir/dms/pam/dankshell" /etc/pam.d/dankshell
+    fi
+fi
 
 header 'Activating Home Manager...'
 activation=$(nix build --no-link --print-out-paths "$repo_dir#homeConfigurations.$hm_config.activationPackage")

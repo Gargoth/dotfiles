@@ -4,8 +4,9 @@ set -Eeuo pipefail
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 tmpdir=$(mktemp -d "$repo_dir/.ubuntu-setup-test.XXXXXX")
 trap 'rm -rf "$tmpdir"' EXIT
-mkdir "$tmpdir/bin" "$tmpdir/checkout"
+mkdir -p "$tmpdir/bin" "$tmpdir/checkout/dms/pam"
 cp "$repo_dir/ubuntu_setup.sh" "$repo_dir/flake.nix" "$repo_dir/home.nix" "$repo_dir/desktop.nix" "$repo_dir/flake.lock" "$tmpdir/checkout/"
+cp "$repo_dir/dms/pam/dankshell" "$tmpdir/checkout/dms/pam/dankshell"
 # Keep the checkout comparison while pointing its expected path at the isolated fixture.
 # shellcheck disable=SC2016
 sed -e 's|^expected_repo="\$expected_home/repos/dotfiles"$|expected_repo="$TEST_REPO"|' \
@@ -37,8 +38,10 @@ cat > "$tmpdir/bin/git" <<'EOF'
 #!/usr/bin/env bash
 if [[ "$3" == rev-parse ]]; then
     printf '%s\n' "$TEST_REPO"
-elif [[ "$3" == ls-files && "$6" == flake.nix && "$7" == home.nix && "$8" == desktop.nix && "$9" == flake.lock ]]; then
-    [[ -z "${TEST_UNTRACKED:-}" ]]
+elif [[ "$3" == ls-files && "$4" == --error-unmatch && "$5" == -- ]]; then
+    shift 5
+    [[ "$*" == "flake.nix home.nix desktop.nix flake.lock" || "$*" == "flake.nix home.nix desktop.nix flake.lock dms/pam/dankshell" ]] || exit 2
+    [[ " $* " != *" ${TEST_UNTRACKED:-__none__} "* ]]
 else
     exit 1
 fi
@@ -61,6 +64,18 @@ cat > "$tmpdir/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 printf 'curl %s\n' "$*" >> "$TEST_EFFECTS"
 [[ "${TEST_ALLOW_EFFECTS:-0}" == 1 ]]
+EOF
+cat > "$tmpdir/bin/dms" <<'EOF'
+#!/usr/bin/env bash
+printf 'dms %s TERMINAL=%s\n' "$*" "${TERMINAL:-}" >> "$TEST_EFFECTS"
+[[ "${TEST_ALLOW_EFFECTS:-0}" == 1 ]] || exit 1
+if [[ "$1 $2" == "auth validate" ]]; then
+    [[ "${TEST_PAM_INVALID:-0}" != 1 ]]
+elif [[ "$1 $2" == "setup headless" ]]; then
+    [[ "${TEST_DMS_SETUP_FAIL:-0}" != 1 ]] || exit 1
+    mkdir -p "$XDG_CONFIG_HOME/niri/dms"
+    printf 'generated\n' > "$XDG_CONFIG_HOME/niri/config.kdl"
+fi
 EOF
 cat > "$tmpdir/bin/grep" <<'EOF'
 #!/usr/bin/env bash
@@ -85,8 +100,13 @@ run_setup() {
         TEST_ARCH="${TEST_ARCH:-x86_64}" TEST_REPO="${TEST_REPO:-$tmpdir/checkout}" \
         TEST_UNTRACKED="${TEST_UNTRACKED:-}" TEST_UID="$EUID" \
         TEST_CHSH_FAIL="${TEST_CHSH_FAIL:-0}" TEST_AUTHCTL_FAIL="${TEST_AUTHCTL_FAIL:-0}" \
-        TEST_AUTHCTL_BIN="${TEST_AUTHCTL_BIN:-authctl}" \
+        TEST_AUTHCTL_BIN="${TEST_AUTHCTL_BIN:-authctl}" TEST_PAM_INVALID="${TEST_PAM_INVALID:-0}" \
+        TEST_DMS_SETUP_FAIL="${TEST_DMS_SETUP_FAIL:-0}" \
+        XDG_CONFIG_HOME="${TEST_XDG_CONFIG_HOME:-$tmpdir/xdg-config}" \
         HOME="${TEST_HOME:-$expected_home}" "$@" >"$tmpdir/output" 2>&1
+}
+effect_line() {
+    grep -nF -- "$1" "$tmpdir/effects" | head -n 1 | cut -d: -f1 || true
 }
 check_failure() {
     local expected=$1
@@ -112,6 +132,15 @@ check_failure() {
         exit 1
     fi
 }
+
+pam_rules=$(grep -Ev '^[[:space:]]*(#|$)' "$repo_dir/dms/pam/dankshell")
+if [[ "$(grep -c 'pam_authd\.so' <<< "$pam_rules")" != 2 ||
+    "$(grep 'pam_authd\.so' <<< "$pam_rules" | grep -c 'success=done')" != 2 ||
+    "$(grep -c 'pam_deny\.so' <<< "$pam_rules")" != 2 ]] ||
+    grep -Eq 'pam_unix|common-auth|pam_authd_exec' <<< "$pam_rules"; then
+    printf 'PAM service must use authd for auth/account and must not fall back to local passwords.\n' >&2
+    exit 1
+fi
 
 username=gargoth expected_home=/home/gargoth
 for help_flag in -h --help; do
@@ -158,23 +187,37 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
         mv "$tmpdir/checkout/$input" "$tmpdir/input-backup"
         check_failure "Cannot read $tmpdir/checkout/$input" bash "$script" ubuntu-server
         mv "$tmpdir/input-backup" "$tmpdir/checkout/$input"
-        TEST_UNTRACKED="$input" check_failure 'flake.nix, home.nix, desktop.nix, and flake.lock tracked is required' bash "$script" ubuntu-server
+        TEST_UNTRACKED="$input" check_failure 'required setup files tracked is required' bash "$script" ubuntu-server
     done
+    username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com
+    mv "$tmpdir/checkout/dms/pam/dankshell" "$tmpdir/pam-backup"
+    check_failure "Cannot read $tmpdir/checkout/dms/pam/dankshell" bash "$script" work
+    mv "$tmpdir/pam-backup" "$tmpdir/checkout/dms/pam/dankshell"
+    TEST_UNTRACKED=dms/pam/dankshell check_failure 'required setup files tracked is required' bash "$script" work
 
     mkdir -p "$tmpdir/xdg-state/nix/profile/bin"
     printf '#!/usr/bin/env bash\nexit 0\n' > "$tmpdir/xdg-state/nix/profile/bin/fish"
     chmod +x "$tmpdir/xdg-state/nix/profile/bin/fish"
 
+    username=gargoth expected_home=/home/gargoth
+    mv "$tmpdir/checkout/dms/pam/dankshell" "$tmpdir/pam-backup"
+    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
+        TEST_XDG_CONFIG_HOME="$tmpdir/xdg-config-server-no-pam" \
+        run_setup bash "$script" ubuntu-server
+    rm "$tmpdir/effects"
+    mv "$tmpdir/pam-backup" "$tmpdir/checkout/dms/pam/dankshell"
+
     for config in ubuntu-server ubuntu-desktop work; do
+        desktop=false
         case "$config" in
             ubuntu-server)
                 username=gargoth expected_home=/home/gargoth
                 ;;
             ubuntu-desktop)
-                username=gargoth expected_home=/home/gargoth
+                username=gargoth expected_home=/home/gargoth desktop=true
                 ;;
             work)
-                username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com
+                username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com desktop=true
                 ;;
         esac
         TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" "$config"
@@ -186,9 +229,11 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
                 authctl_fail) chsh_fail=1 authctl_fail=1 expected_status=1 ;;
                 no_authctl) chsh_fail=1 authctl_fail=0 expected_status=1 authctl_bin=missing-authctl ;;
             esac
+            xdg_config="$tmpdir/xdg-config-$config-$scenario"
             status=0
             TEST_ALLOW_EFFECTS=1 TEST_CHSH_FAIL="$chsh_fail" TEST_AUTHCTL_FAIL="$authctl_fail" \
                 TEST_AUTHCTL_BIN="$authctl_bin" TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
+                TEST_XDG_CONFIG_HOME="$xdg_config" \
                 run_setup bash "$script" "$config" || status=$?
             if [[ "$status" != "$expected_status" ]]; then
                 cat "$tmpdir/output" >&2
@@ -205,8 +250,50 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
                 cat "$tmpdir/effects" >&2
                 exit 1
             fi
-            if grep -Eq 'noctalia|umbriel|dpkg' "$tmpdir/effects"; then
-                printf 'Unexpected desktop package setup for %s.\n' "$config" >&2
+            if [[ "$desktop" == true ]]; then
+                desktop_effects=(
+                    'apt-get install -y software-properties-common'
+                    'add-apt-repository -y -n ppa:duxlabs/dux-repo'
+                    'add-apt-repository -y -n ppa:duxlabs/dms'
+                    'apt-get install -y dms niri ghostty'
+                    'dms setup headless --compositor niri --skip-existing --no-systemd TERMINAL=ghostty'
+                )
+                if [[ "$config" == work ]]; then
+                    desktop_effects+=(
+                        "dms auth validate --path $tmpdir/checkout/dms/pam/dankshell"
+                        "sudo -n install -o root -g root -m 0644 $tmpdir/checkout/dms/pam/dankshell /etc/pam.d/dankshell"
+                    )
+                elif grep -Fq '/etc/pam.d/dankshell' "$tmpdir/effects"; then
+                    printf 'Unexpected PAM install for %s.\n' "$config" >&2
+                    cat "$tmpdir/effects" >&2
+                    exit 1
+                fi
+                nix_line=$(effect_line 'nix build ')
+                for effect in "${desktop_effects[@]}"; do
+                    line=$(effect_line "$effect")
+                    if [[ -z "$line" || -z "$nix_line" || "$line" -ge "$nix_line" ]]; then
+                        printf 'Missing or late desktop setup effect for %s: %s\n' "$config" "$effect" >&2
+                        cat "$tmpdir/effects" >&2
+                        exit 1
+                    fi
+                done
+                if [[ "$config" == work ]]; then
+                    setup_line=$(effect_line 'dms setup headless')
+                    for effect in 'dms auth validate' 'sudo -n install'; do
+                        line=$(effect_line "$effect")
+                        if [[ -z "$line" || "$line" -le "$setup_line" ]]; then
+                            printf 'PAM install must follow DMS setup for %s.\n' "$config" >&2
+                            cat "$tmpdir/effects" >&2
+                            exit 1
+                        fi
+                    done
+                fi
+                if [[ ! -d "$xdg_config/niri/dms" || -e "$xdg_config/niri/config.kdl" ]]; then
+                    printf 'DMS seeding left the wrong Niri files for %s.\n' "$config" >&2
+                    exit 1
+                fi
+            elif grep -Eq 'ppa:duxlabs|software-properties-common|dms niri ghostty|dms auth|dms setup|/etc/pam.d/dankshell' "$tmpdir/effects"; then
+                printf 'Unexpected desktop setup for %s.\n' "$config" >&2
                 cat "$tmpdir/effects" >&2
                 exit 1
             fi
@@ -260,6 +347,52 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
             rm "$tmpdir/effects"
         done
     done
+
+    username=gargoth expected_home=/home/gargoth
+    xdg_config="$tmpdir/xdg-existing-niri"
+    mkdir -p "$xdg_config/niri"
+    printf 'existing\n' > "$xdg_config/niri/config.kdl"
+    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
+        TEST_XDG_CONFIG_HOME="$xdg_config" \
+        run_setup bash "$script" ubuntu-desktop
+    if grep -Fq 'dms setup headless' "$tmpdir/effects" ||
+        [[ "$(<"$xdg_config/niri/config.kdl")" != existing ]] ||
+        ! grep -Fq 'Skipping DMS Niri setup' "$tmpdir/output"; then
+        cat "$tmpdir/output" >&2
+        cat "$tmpdir/effects" >&2
+        printf 'Existing Niri config was not left alone.\n' >&2
+        exit 1
+    fi
+    rm "$tmpdir/effects"
+
+    username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com
+    status=0
+    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/pam-fail-xdg-state" \
+        TEST_XDG_CONFIG_HOME="$tmpdir/pam-fail-xdg-config" TEST_PAM_INVALID=1 \
+        run_setup bash "$script" work || status=$?
+    if [[ "$status" == 0 ]] ||
+        ! grep -Fq 'failed validation' "$tmpdir/output" ||
+        grep -Fq '/etc/pam.d/dankshell' "$tmpdir/effects" ||
+        grep -Fq 'nix build' "$tmpdir/effects"; then
+        cat "$tmpdir/output" >&2
+        cat "$tmpdir/effects" >&2
+        printf 'Invalid PAM file did not stop setup before install or activation.\n' >&2
+        exit 1
+    fi
+    rm "$tmpdir/effects"
+
+    username=gargoth expected_home=/home/gargoth
+    status=0
+    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/dms-fail-xdg-state" \
+        TEST_XDG_CONFIG_HOME="$tmpdir/dms-fail-xdg-config" TEST_DMS_SETUP_FAIL=1 \
+        run_setup bash "$script" ubuntu-desktop || status=$?
+    if [[ "$status" == 0 ]] || grep -Fq 'nix build' "$tmpdir/effects"; then
+        cat "$tmpdir/output" >&2
+        cat "$tmpdir/effects" >&2
+        printf 'DMS setup failure did not stop before activation.\n' >&2
+        exit 1
+    fi
+    rm "$tmpdir/effects"
 
     username=gargoth expected_home=/home/gargoth-missing-fish
     sed '/ubuntu-server = mkHome {/,/};/s|homeDirectory = "/home/gargoth";|homeDirectory = "/home/gargoth-missing-fish";|' \
@@ -370,7 +503,7 @@ if [[ -n "$nix_bin" ]]; then
                 fi
             done
             if ! actual=$(nix_real eval --no-write-lock-file --no-update-lock-file --raw \
-                --apply 'c: let files = c.config.xdg.configFile; in if builtins.hasAttr "regolith3/sway/config.d/60-outputs" files && builtins.hasAttr "niri/config.kdl" files then "true" else "false"' \
+                --apply 'c: let files = c.config.xdg.configFile; in if builtins.hasAttr "niri/config.kdl" files && !builtins.hasAttr "regolith3/sway/config.d/60-outputs" files then "true" else "false"' \
                 "$repo_dir#homeConfigurations.$config"); then
                 printf 'Could not evaluate desktop config links for %s.\n' "$config" >&2
                 exit 1
