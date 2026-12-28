@@ -1,6 +1,8 @@
 // Tracked compositor settings. Shell settings live outside this repository.
 
 input {
+    focus-follows-mouse
+
     keyboard {
         numlock
     }
