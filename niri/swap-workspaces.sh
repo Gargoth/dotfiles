@@ -4,6 +4,17 @@ set -eu
 
 tab=$(printf '\t')
 
+# Move a workspace to a monitor index when it isn't already there.
+reorder_workspace() {
+    idx=$(niri msg --json workspaces | jq -r --argjson id "$1" --arg out "$2" '
+        [.[] | select(.id == $id and .output == $out)]
+        | if length == 1 then .[0].idx | tostring else empty end
+    ')
+    if [ -n "$idx" ] && [ "$idx" != "$3" ]; then
+        niri msg action move-workspace-to-index --reference "$idx" "$3"
+    fi
+}
+
 # Active workspaces on live outputs, with the focused one first:
 # output, id, idx, empty (1 when the workspace has no name or windows).
 workspaces=$(niri msg --json workspaces)
@@ -25,10 +36,10 @@ if [ -z "$active" ]; then
     exit 0
 fi
 
-IFS="$tab" read -r out_a _ _ ws_a_empty <<EOF
+IFS="$tab" read -r out_a ws_a_id idx_a ws_a_empty <<EOF
 $(printf '%s\n' "$active" | sed -n 1p)
 EOF
-IFS="$tab" read -r out_b ws_b_id _ ws_b_empty <<EOF
+IFS="$tab" read -r out_b ws_b_id idx_b ws_b_empty <<EOF
 $(printf '%s\n' "$active" | sed -n 2p)
 EOF
 
@@ -39,6 +50,7 @@ fi
 
 # A is focused, so its active workspace becomes active on B after this move.
 niri msg action move-workspace-to-monitor "$out_b"
+reorder_workspace "$ws_a_id" "$out_b" "$idx_b"
 
 workspaces=$(niri msg --json workspaces)
 ws_b_idx=$(printf '%s\n' "$workspaces" | jq -r --argjson id "$ws_b_id" --arg out "$out_b" '
@@ -55,6 +67,7 @@ if [ -z "$ws_b_idx" ]; then
 else
     # Move B's original workspace without unfocusing A's workspace on B.
     niri msg action move-workspace-to-monitor --reference "$ws_b_idx" "$out_a"
+    reorder_workspace "$ws_b_id" "$out_a" "$idx_a"
 fi
 
 # Empty unnamed workspaces are pruned on insertion, so fall back to A's last workspace.
