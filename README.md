@@ -6,12 +6,15 @@ Setup targets Ubuntu 26.04; Fish helpers also support macOS.
 ## Setup
 
 Home Manager installs shared packages ([`home.nix`](home.nix)) and links config
-under `$XDG_CONFIG_HOME` (default `~/.config`). Keep this checkout at
-`~/repos/dotfiles` (moving it requires updating [`home.nix`](home.nix) and
-[`ubuntu_setup.sh`](ubuntu_setup.sh)). Hosts and accounts are defined in
+under `$XDG_CONFIG_HOME` (default `~/.config`). Linux desktop configuration lives
+in [`desktop.nix`](desktop.nix), enabled only for `ubuntu-desktop` and `work`;
+`mac` and `ubuntu-server` skip it. Keep this checkout at `~/repos/dotfiles`
+(moving it requires updating [`home.nix`](home.nix),
+[`desktop.nix`](desktop.nix), and [`ubuntu_setup.sh`](ubuntu_setup.sh)). Hosts
+and accounts are defined in
 [`flake.nix`](flake.nix).
 
-Apply changes to `flake.nix` or `home.nix` with
+Apply changes to `flake.nix`, `home.nix`, or `desktop.nix` with
 `home-manager switch --flake .#<name>`. Home Manager moves conflicting files
 aside with `.hm-backup`; review them before deleting.
 
@@ -20,23 +23,33 @@ aside with `.hm-backup`; review them before deleting.
 Run as your normal user (not root) from `~/repos/dotfiles`:
 
 ```sh
-./ubuntu_setup.sh ubuntu # personal machine
-./ubuntu_setup.sh work   # work laptop
+./ubuntu_setup.sh ubuntu-server  # personal server
+./ubuntu_setup.sh ubuntu-desktop # personal desktop
+./ubuntu_setup.sh work           # work laptop
 ./ubuntu_setup.sh --help
 ```
 
 Requires x86_64 Ubuntu, an existing user with the configured home, Git on
-`PATH`, tracked `flake.nix`, `home.nix`, and `flake.lock`, and cached sudo
-(`sudo -v` first). Setup never prompts and stops if sudo expires. Before making
-changes, it checks your account, checkout, and tracked flake files (reading the
-`mkHome` line in `flake.nix` directly since Nix may not be installed yet). It
-then runs a full APT upgrade (keeping existing configs and restarting affected
-services), activates Home Manager, and tries to set Fish as the login shell. It
-does not remove Ubuntu's Fish package.
+`PATH`, tracked `flake.nix`, `home.nix`, `desktop.nix`, and `flake.lock`, and
+cached sudo (`sudo -v` first). Setup never prompts and stops if sudo expires.
+Before making changes, it checks your account, checkout, and tracked flake files
+(reading the selected `mkHome` block in `flake.nix` directly since Nix may not
+be installed yet). It then runs a full APT upgrade (keeping existing configs and
+restarting affected services), activates Home Manager, and tries to set Fish as
+the login shell. It does not remove Ubuntu's Fish package.
 
-Record your current shell first with `getent passwd "$USER"`. If changing the
-login shell fails, setup exits after Home Manager finishes; check whether it
-changed. For an authd account, set Fish manually if wanted:
+Desktop targets (`ubuntu-desktop` and `work`) also add the official Noctalia APT
+repository and install `noctalia`, `umbriel`, and
+`xdg-desktop-portal-umbriel`. `ubuntu-server` skips those packages. After setup,
+log out and pick the Umbriel session in GDM; Ubuntu GNOME remains available as a
+fallback. Umbriel reads [`umbriel/config.toml`](umbriel/config.toml) (validate
+with `umbriel config validate`); Noctalia settings are unmanaged.
+
+Record your current shell first with `getent passwd "$USER"`. If `chsh` fails,
+setup tries `authctl user set-shell` when `authctl` is available. If it cannot
+change the shell, setup exits after Home Manager finishes and prints manual
+guidance; check whether the shell changed with `getent passwd`. For an
+authd-managed account, set Fish manually with:
 
 ```sh
 sudo authctl user set-shell "$USER" "$HOME/.nix-profile/bin/fish"
@@ -83,7 +96,8 @@ symlink) and leaves other files alone.
   symlink at `$XDG_CONFIG_HOME/opencode/opencode.json`
   pointing to `profiles/<profile>.json`, so switching never edits tracked files.
   Home Manager creates the link when it is missing, defaulting to `personal` on
-  mac/ubuntu and `work-copilot` on the work host. New sessions use the changed
+  `mac`, `ubuntu-server`, and `ubuntu-desktop`, and `work-copilot` on the work
+  host. New sessions use the changed
   defaults; use `/reload` in an open session if needed. Sign in to each profile's
   provider.
 - **MCP servers:** `work-copilot` and `work-openrouter` preconfigure `atlassian`
