@@ -83,7 +83,7 @@ end
 
 local vtsls_config = assert(vim.lsp.config.vtsls, 'vtsls did not resolve from native configuration')
 assert(not vim.list_contains(vtsls_config.filetypes, 'vue'), 'Vue must not select vtsls')
-assert(vim.list_contains(vtsls_config.filetypes, 'svelte'), 'Svelte vtsls support must remain')
+assert(not vim.list_contains(vtsls_config.filetypes, 'svelte'), 'Svelte server must own Svelte buffers')
 
 local mason_config = read_lua_module('plugins.mason-lspconfig-nvim').opts
 assert_equal(mason_config.automatic_enable, true, 'Mason-installed servers must be enabled')
