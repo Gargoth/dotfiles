@@ -11,6 +11,8 @@ reorder_workspace() {
         | if length == 1 then .[0].idx | tostring else empty end
     ')
     if [ -n "$idx" ] && [ "$idx" != "$3" ]; then
+        # Index references resolve on the active monitor.
+        niri msg action focus-monitor "$2"
         niri msg action move-workspace-to-index --reference "$idx" "$3"
     fi
 }
