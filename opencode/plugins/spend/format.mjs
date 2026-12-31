@@ -45,7 +45,7 @@ function formatPct(value) {
 }
 
 function formatTokens(value) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M tok`
+  if (value >= 999_500) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M tok`
   if (value >= 1000) return `${Math.round(value / 1000)}k tok`
   return `${value} tok`
 }

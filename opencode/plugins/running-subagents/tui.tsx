@@ -34,7 +34,7 @@ function RunningSubagents(props: { context: Plugin.Context; sessionID: string })
           setAgents([])
           setUnavailable(true)
         }
-      } while (pending)
+      } while (pending && !disposed)
       running = false
     }
 

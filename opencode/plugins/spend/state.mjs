@@ -74,17 +74,30 @@ export function createSpendController({
   let sessionToday
   let month
 
-  let goRunning = false
-  let goPending = false
-  let summaryRunning = false
-  let summaryPending = false
-  let localRunning = false
-  let localPending = false
-  let pollInterval
-  let followUp
-  let midnight
-
   const listeners = new Set()
+
+  function createSerializedTask(run) {
+    let running = false
+    let pending = false
+    return async function trigger() {
+      if (disposed) return
+      if (running) {
+        pending = true
+        return
+      }
+      running = true
+      try {
+        do {
+          pending = false
+          await run(() => {
+            pending = true
+          })
+        } while (pending && !disposed)
+      } finally {
+        running = false
+      }
+    }
+  }
 
   function peakFactor() {
     if (!catalog || !selectedModelID) return 1
@@ -140,160 +153,152 @@ export function createSpendController({
     void refreshSummary()
   }
 
-  async function refreshGo() {
-    if (!goMode || disposed) return
-    if (goRunning) {
-      goPending = true
-      return
-    }
-    goRunning = true
-    do {
-      goPending = false
-      const previousKey = usageWindowKey(goUsage)
-      try {
-        const response = await client.experimental.usage.limits()
-        if (disposed) return
-        if (!goMode) continue
-        const usage = response?.data?.go ?? null
-        cache.goUsage = usage
-        goUsage = usage
-        const windowChanged = usageWindowKey(usage) !== previousKey
-        const validWindows = Boolean(usage && rangesFromUsage(usage))
-        if (windowChanged) {
-          summary = usage && !validWindows ? null : undefined
-          summaryKey = undefined
-        } else if (usage && !validWindows && summary === undefined) {
-          summary = null
-        }
-        publish()
-        if (windowChanged && validWindows) ensureSummary()
-      } catch {
-        if (disposed) return
-        if (goUsage === undefined) {
-          goUsage = null
-          cache.goUsage = null
-          publish()
-        }
+  let pollInterval
+  let followUp
+  let midnight
+
+  const refreshGoTask = createSerializedTask(async () => {
+    if (!goMode) return
+    const previousKey = usageWindowKey(goUsage)
+    try {
+      const response = await client.experimental.usage.limits()
+      if (disposed) return
+      if (!goMode) return
+      const usage = response?.data?.go ?? null
+      cache.goUsage = usage
+      goUsage = usage
+      const windowChanged = usageWindowKey(usage) !== previousKey
+      const validWindows = Boolean(usage && rangesFromUsage(usage))
+      if (windowChanged) {
+        summary = usage && !validWindows ? null : undefined
+        summaryKey = undefined
+      } else if (usage && !validWindows && summary === undefined) {
+        summary = null
       }
-    } while (goPending && !disposed)
-    goRunning = false
+      publish()
+      if (windowChanged && validWindows) ensureSummary()
+    } catch {
+      if (disposed) return
+      // Keep first-load failures local so newly mounted views still show loading while retrying.
+      if (goUsage === undefined) {
+        goUsage = null
+        publish()
+      }
+    }
+  })
+
+  function refreshGo() {
+    if (!goMode || disposed) return Promise.resolve()
+    return refreshGoTask()
   }
 
-  async function refreshSummary() {
-    if (!goMode || !sessionID || !goUsage || disposed) return
+  const refreshSummaryTask = createSerializedTask(async (rerun) => {
+    if (!goMode || !sessionID || !goUsage) return
+    const requestKey = summaryKey
+    const requestSession = sessionID
+    let loadedCatalog
+    try {
+      loadedCatalog = await loadCatalog()
+    } catch {
+      loadedCatalog = null
+    }
+    if (disposed) return
+    if (catalog !== loadedCatalog) {
+      catalog = loadedCatalog
+      publish()
+    }
+    if (!goMode || !sessionID) return
+    const ranges = rangesFromUsage(goUsage)
+    if (!ranges) {
+      if (summary === undefined) {
+        summary = null
+        publish()
+      }
+      return
+    }
+    if (summaryKey !== requestKey || sessionID !== requestSession) {
+      rerun()
+      return
+    }
+    let result
+    let failed = false
+    try {
+      result = await loadSessionSummary(client, requestSession, ranges, loadedCatalog, plan)
+    } catch {
+      failed = true
+    }
+    if (disposed) return
+    if (!goMode || summaryKey !== requestKey || sessionID !== requestSession) {
+      if (goMode) rerun()
+      return
+    }
+    if (failed) {
+      if (summary === undefined) {
+        summary = null
+        publish()
+      }
+    } else {
+      summary = result
+      publish()
+    }
+  })
+
+  function refreshSummary() {
+    if (!goMode || !sessionID || !goUsage || disposed) return Promise.resolve()
     const key = currentSummaryKey()
-    if (!key) return
+    if (!key) return Promise.resolve()
     if (summaryKey !== key) {
       summary = undefined
       summaryKey = key
       publish()
     }
-    if (summaryRunning) {
-      summaryPending = true
-      return
-    }
-
-    summaryRunning = true
-    do {
-      summaryPending = false
-      const requestKey = summaryKey
-      const requestSession = sessionID
-      let loadedCatalog
-      try {
-        loadedCatalog = await loadCatalog()
-      } catch {
-        loadedCatalog = null
-      }
-      if (disposed) return
-      if (catalog !== loadedCatalog) {
-        catalog = loadedCatalog
-        publish()
-      }
-      if (!goMode || !sessionID) break
-      const ranges = rangesFromUsage(goUsage)
-      if (!ranges) {
-        if (summary === undefined) {
-          summary = null
-          publish()
-        }
-        break
-      }
-      if (summaryKey !== requestKey || sessionID !== requestSession) {
-        summaryPending = true
-        continue
-      }
-      let result
-      let failed = false
-      try {
-        result = await loadSessionSummary(client, requestSession, ranges, loadedCatalog, plan)
-      } catch {
-        failed = true
-      }
-      if (disposed) return
-      if (!goMode || summaryKey !== requestKey || sessionID !== requestSession) {
-        if (goMode) summaryPending = true
-        continue
-      }
-      if (failed) {
-        if (summary === undefined) {
-          summary = null
-          publish()
-        }
-      } else {
-        summary = result
-        publish()
-      }
-    } while (summaryPending && !disposed)
-    summaryRunning = false
+    return refreshSummaryTask()
   }
 
-  async function refreshLocal() {
-    if (goMode || !sessionID || disposed) return
-    if (localRunning) {
-      localPending = true
+  const statsFor = (target) =>
+    // shortcut: statistics use message start times and omit some usage, upgrade when a complete cost API exists.
+    client.experimental.session.stats({
+      ...target,
+      timezone,
+      tools: "none",
+    })
+
+  const refreshLocalTask = createSerializedTask(async (rerun) => {
+    if (goMode || !sessionID) return
+    const requestSession = sessionID
+    const range = dayRange(new Date(now()))
+    const monthlyRange = monthRange(new Date(now()))
+    const [sessionDaily, daily, monthly] = await Promise.allSettled([
+      sessionCostInRange(client, requestSession, range),
+      statsFor(range),
+      statsFor(monthlyRange),
+    ])
+    if (disposed) return
+    if (goMode) return
+    if (sessionID !== requestSession) {
+      rerun()
       return
     }
-    localRunning = true
-    const stats = (target) =>
-      // shortcut: statistics use message start times and omit some usage, upgrade when a complete cost API exists.
-      client.experimental.session.stats({
-        ...target,
-        timezone,
-        tools: "none",
-      })
-    do {
-      localPending = false
-      const requestSession = sessionID
-      const range = dayRange(new Date(now()))
-      const monthlyRange = monthRange(new Date(now()))
-      const [sessionDaily, daily, monthly] = await Promise.allSettled([
-        sessionCostInRange(client, requestSession, range),
-        stats(range),
-        stats(monthlyRange),
-      ])
-      if (disposed) return
-      if (goMode) break
-      if (sessionID !== requestSession) {
-        localPending = true
-        continue
-      }
-      if (range.from !== dayRange(new Date(now())).from) {
-        sessionToday = undefined
-        today = undefined
-        localPending = true
-      } else {
-        sessionToday = sessionDaily.status === "fulfilled" ? sessionDaily.value : undefined
-        today = daily.status === "fulfilled" ? daily.value.cost : undefined
-      }
-      if (monthlyRange.from !== monthRange(new Date(now())).from) {
-        month = undefined
-        localPending = true
-      } else {
-        month = monthly.status === "fulfilled" ? monthly.value.cost : undefined
-      }
-      publish()
-    } while (localPending && !disposed)
-    localRunning = false
+    if (range.from !== dayRange(new Date(now())).from) {
+      sessionToday = undefined
+      today = undefined
+      rerun()
+    } else {
+      sessionToday = sessionDaily.status === "fulfilled" ? sessionDaily.value : undefined
+      today = daily.status === "fulfilled" ? daily.value.cost : undefined
+    }
+    if (monthlyRange.from !== monthRange(new Date(now())).from) {
+      month = undefined
+      rerun()
+    } else {
+      month = monthly.status === "fulfilled" ? monthly.value.cost : undefined
+    }
+    publish()
+  })
+
+  function refreshLocal() {
+    if (goMode || !sessionID || disposed) return Promise.resolve()
+    return refreshLocalTask()
   }
 
   function poll() {
@@ -308,18 +313,22 @@ export function createSpendController({
 
   function scheduleMidnight() {
     if (disposed || midnight !== undefined) return
-    const delay = Math.max(1, dayRange(new Date(now())).to - now())
+    const targetDay = dayRange(new Date(now()))
+    const delay = Math.max(1, targetDay.to - now())
     midnight = scheduler.setTimeout(() => {
       midnight = undefined
       if (disposed) return
-      const date = new Date(now())
-      if (today !== undefined || sessionToday !== undefined || month !== undefined) {
-        today = undefined
-        sessionToday = undefined
-        if (date.getDate() === 1) month = undefined
-        publish()
+      const currentDay = dayRange(new Date(now()))
+      if (currentDay.from !== targetDay.from) {
+        const date = new Date(now())
+        if (today !== undefined || sessionToday !== undefined || month !== undefined) {
+          today = undefined
+          sessionToday = undefined
+          if (date.getDate() === 1) month = undefined
+          publish()
+        }
+        if (!goMode) void refreshLocal()
       }
-      if (!goMode) void refreshLocal()
       scheduleMidnight()
     }, delay)
   }

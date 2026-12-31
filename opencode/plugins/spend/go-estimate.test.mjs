@@ -154,14 +154,15 @@ test("marks missing Go models as partial and skips their quota", () => {
   const messages = [
     goMessage(800),
     goMessage(800, { id: "ghost", model: { providerID: "opencode-go", id: "ghost" } }),
+    goMessage(800, { id: "empty-id", model: { providerID: "opencode-go", id: "" } }),
     goMessage(800, { id: "free", model: { providerID: "opencode-go", id: "free-model" } }),
   ]
   const summary = summarizeGoMessages(messages, ranges, catalog, "go")
   close(summary.cyclePct, 1.5)
   close(summary.weeklyPct, 3)
   close(summary.rollingPct, 7.5)
-  assert.deepEqual(summary.unmappedModels, ["ghost"])
-  assert.equal(summary.steps, 3)
+  assert.deepEqual(summary.unmappedModels, ["ghost", "unknown"])
+  assert.equal(summary.steps, 4)
 })
 
 test("keeps exact activity when no Go catalog is available", () => {

@@ -140,6 +140,21 @@ test("falls back to exact session activity when the Go catalog is unavailable", 
     "52 Go messages, 385k tok",
     "Non-Go: $0.60",
   ])
+  const rounded = spendSections(
+    goState({
+      summary: {
+        catalogAvailable: false,
+        rollingPct: undefined,
+        weeklyPct: undefined,
+        cyclePct: undefined,
+        steps: 1,
+        uncachedTokens: 999_600,
+        nonGoCost: 0,
+        unmappedModels: [],
+      },
+    }),
+  )
+  assert.deepEqual(rounded[1].lines, ["1 Go messages, 1M tok"])
 })
 
 test("shows loading and unavailable states without an unavailable flash on session load", () => {

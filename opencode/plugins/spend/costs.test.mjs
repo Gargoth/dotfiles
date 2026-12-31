@@ -214,3 +214,19 @@ test("propagates errors instead of returning a partial session range total", asy
 
   await assert.rejects(sessionCostInRange(client, "root", range), /messages offline/)
 })
+
+test("rejects repeated pagination cursors for sessions and messages", async () => {
+  const repeatedSessionClient = {
+    session: { list: async () => ({ data: [], cursor: { next: "same" } }) },
+  }
+  await assert.rejects(descendants(repeatedSessionClient, "root"), /Repeated session pagination cursor/)
+
+  const repeatedMessageClient = {
+    session: { list: async () => ({ data: [], cursor: {} }) },
+    message: { list: async () => ({ data: [], cursor: { next: "same" } }) },
+  }
+  await assert.rejects(
+    sessionCostInRange(repeatedMessageClient, "root", { from: 1000, to: 2000 }),
+    /Repeated message pagination cursor/,
+  )
+})

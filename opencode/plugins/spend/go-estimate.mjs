@@ -4,12 +4,21 @@ function tokenCount(value) {
 
 function parseClock(value) {
   if (typeof value !== "string") return undefined
+  // Capture groups: 1 = hours (00-23), 2 = minutes (00-59).
   const match = /^(\d{2}):(\d{2})$/.exec(value)
   if (!match) return undefined
   const hours = Number(match[1])
   const minutes = Number(match[2])
   if (hours > 23 || minutes > 59) return undefined
   return hours * 60 + minutes
+}
+
+function compareBound(operator, actual, target) {
+  if (operator === "gt") return actual > target
+  if (operator === "gte") return actual >= target
+  if (operator === "lt") return actual < target
+  if (operator === "lte") return actual <= target
+  return false
 }
 
 function matchesTimeCondition(when, date) {
@@ -28,12 +37,7 @@ function matchesTimeCondition(when, date) {
       if (!bounds || typeof bounds !== "object") return false
       for (const [operator, raw] of Object.entries(bounds)) {
         const target = parseClock(raw)
-        if (target === undefined) return false
-        if (operator === "gte" && !(current >= target)) return false
-        if (operator === "gt" && !(current > target)) return false
-        if (operator === "lte" && !(current <= target)) return false
-        if (operator === "lt" && !(current < target)) return false
-        if (!["gte", "gt", "lte", "lt"].includes(operator)) return false
+        if (target === undefined || !compareBound(operator, current, target)) return false
       }
       continue
     }
@@ -67,12 +71,7 @@ function matchesContextCondition(when, contextTokens) {
   const context = when.context
   if (!context || typeof context !== "object") return false
   for (const [operator, raw] of Object.entries(context)) {
-    if (typeof raw !== "number") return false
-    if (operator === "gt" && !(contextTokens > raw)) return false
-    if (operator === "gte" && !(contextTokens >= raw)) return false
-    if (operator === "lt" && !(contextTokens < raw)) return false
-    if (operator === "lte" && !(contextTokens <= raw)) return false
-    if (!["gt", "gte", "lt", "lte"].includes(operator)) return false
+    if (!Number.isFinite(raw) || !compareBound(operator, contextTokens, raw)) return false
   }
   return true
 }
@@ -163,7 +162,7 @@ export function summarizeGoMessages(messages, ranges, catalog, plan) {
     const modelID = msg.model?.id
     const model = modelID ? catalog.get(modelID) : undefined
     if (!model) {
-      unmapped.add(modelID ?? "unknown")
+      unmapped.add(modelID || "unknown")
       continue
     }
     if (!tokens) continue

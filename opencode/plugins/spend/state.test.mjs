@@ -381,7 +381,7 @@ test("schedules one delayed follow-up refresh after a usage event", async () => 
   controller.dispose()
 })
 
-test("polls Go mode, normalizes the plan, and clears timers on dispose", async () => {
+test("polls Go mode and clears timers on dispose", async () => {
   const harness = createHarness()
   const { controller, calls, scheduler } = harness
   controller.configure({
@@ -404,9 +404,35 @@ test("polls Go mode, normalizes the plan, and clears timers on dispose", async (
   controller.notifyUsageUpdated()
   await flush()
   assert.equal(calls.usage, 2)
+})
+
+test("normalizes Go plan identifiers", () => {
   assert.equal(normalizeGoPlan("go-plus"), "go-plus")
   assert.equal(normalizeGoPlan("go-teams"), "go-teams")
   assert.equal(normalizeGoPlan("unknown"), "go")
+})
+
+test("does not persist first-load Go failure into shared cache", async () => {
+  const cache = { goUsage: undefined }
+  const calls = { usage: 0, stats: 0, summary: [] }
+  const controller = createSpendController({
+    client: createClient(calls, async () => {
+      throw new Error("offline")
+    }),
+    now: () => NOW,
+    timezone: "UTC",
+    scheduler: createScheduler(),
+    cache,
+  })
+  controller.configure({
+    goMode: true,
+    sessionID: "s1",
+    model: { providerID: "opencode-go", modelID: "model-a" },
+  })
+  await flush()
+  assert.equal(controller.getSnapshot().goUsage, null)
+  assert.equal(cache.goUsage, undefined)
+  controller.dispose()
 })
 
 test("keeps local dollar totals through session switches in non-Go mode", async () => {

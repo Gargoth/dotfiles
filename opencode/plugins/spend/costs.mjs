@@ -43,6 +43,7 @@ export async function descendants(client, sessionID) {
 
   while (pending.length) {
     const parentID = pending.pop()
+    const seenCursors = new Set()
     let cursor
     do {
       const page = await client.session.list(cursor ? { cursor, limit: 100 } : { parentID, limit: 100 })
@@ -53,6 +54,10 @@ export async function descendants(client, sessionID) {
         pending.push(child.id)
       }
       cursor = page.cursor?.next
+      if (cursor) {
+        if (seenCursors.has(cursor)) throw new Error(`Repeated session pagination cursor: ${cursor}`)
+        seenCursors.add(cursor)
+      }
     } while (cursor)
   }
 
@@ -69,6 +74,7 @@ function listAssistantPage(client, sessionID, cursor) {
 
 export async function sessionMessagesInRange(client, sessionID, range) {
   const seen = new Set()
+  const seenCursors = new Set()
   const messages = []
   let cursor
 
@@ -86,6 +92,10 @@ export async function sessionMessagesInRange(client, sessionID, range) {
     }
     if (reachedBeforeRange) break
     cursor = page.cursor?.next
+    if (cursor) {
+      if (seenCursors.has(cursor)) throw new Error(`Repeated message pagination cursor: ${cursor}`)
+      seenCursors.add(cursor)
+    }
   } while (cursor)
 
   return messages

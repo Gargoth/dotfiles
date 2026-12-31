@@ -12,11 +12,13 @@ test("indexes the committed Go catalog fixture by model ID", () => {
   assert.equal(catalog.get("beam-contributor").go.monthly_usage, null)
 })
 
-test("skips catalog entries without numeric input and output prices", () => {
+test("skips catalog entries without finite numeric input and output prices", () => {
   const catalog = indexGoCatalog({
     data: [
       { id: "missing", cost: {} },
       { id: "bad-price", cost: { text: { input: { price: "1" }, output: { price: 2 } } } },
+      { id: "nan-price", cost: { text: { input: { price: Number.NaN }, output: { price: 2 } } } },
+      { id: "inf-price", cost: { text: { input: { price: 1 }, output: { price: Number.POSITIVE_INFINITY } } } },
       {
         id: "good",
         cost: { text: { input: { price: 1 }, output: { price: 2 } } },
@@ -125,4 +127,36 @@ test("aborts a hung catalog fetch and returns null", async () => {
   })
 
   assert.equal(await loader(), null)
+})
+
+test("deduplicates concurrent catalog fetches", async () => {
+  let calls = 0
+  let finish
+  const loader = createGoCatalogLoader({
+    cache: { value: undefined, expiresAt: 0, retryAt: 0 },
+    fetchImpl: () => {
+      calls += 1
+      return new Promise((resolve) => {
+        finish = () =>
+          resolve({
+            ok: true,
+            json: async () => ({
+              data: [
+                {
+                  id: "test-model",
+                  cost: { text: { input: { price: 1 }, output: { price: 2 } } },
+                },
+              ],
+            }),
+          })
+      })
+    },
+  })
+  const p1 = loader()
+  const p2 = loader()
+  assert.equal(calls, 1)
+  finish()
+  const [r1, r2] = await Promise.all([p1, p2])
+  assert.equal(r1, r2)
+  assert.equal(calls, 1)
 })

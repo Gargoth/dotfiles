@@ -7,7 +7,7 @@ export function indexGoCatalog(response) {
     if (!raw || typeof raw.id !== "string") continue
     const input = raw.cost?.text?.input
     const output = raw.cost?.text?.output
-    if (typeof input?.price !== "number" || typeof output?.price !== "number") continue
+    if (!Number.isFinite(input?.price) || !Number.isFinite(output?.price)) continue
     models.set(raw.id, raw)
   }
   if (models.size === 0) throw new Error("Go catalog has no usable models")
@@ -22,22 +22,29 @@ export function createGoCatalogLoader({
   timeoutMs = 30_000,
   cache = { value: undefined, expiresAt: 0, retryAt: 0 },
 } = {}) {
-  return async function load() {
+  let inFlight
+  return function load() {
     const time = now()
-    if (cache.value && cache.expiresAt > time) return cache.value
-    if (time < cache.retryAt) return cache.value ?? null
-    try {
-      const response = await fetchImpl(GO_CATALOG_URL, { signal: AbortSignal.timeout(timeoutMs) })
-      if (!response.ok) throw new Error(`Go catalog request failed: ${response.status}`)
-      const value = indexGoCatalog(await response.json())
-      cache.value = value
-      cache.expiresAt = time + ttlMs
-      cache.retryAt = 0
-      return value
-    } catch {
-      cache.retryAt = time + retryMs
-      return cache.value ?? null
-    }
+    if (cache.value && cache.expiresAt > time) return Promise.resolve(cache.value)
+    if (time < cache.retryAt) return Promise.resolve(cache.value ?? null)
+    if (inFlight) return inFlight
+    inFlight = (async () => {
+      try {
+        const response = await fetchImpl(GO_CATALOG_URL, { signal: AbortSignal.timeout(timeoutMs) })
+        if (!response.ok) throw new Error(`Go catalog request failed: ${response.status}`)
+        const value = indexGoCatalog(await response.json())
+        cache.value = value
+        cache.expiresAt = time + ttlMs
+        cache.retryAt = 0
+        return value
+      } catch {
+        cache.retryAt = time + retryMs
+        return cache.value ?? null
+      } finally {
+        inFlight = undefined
+      }
+    })()
+    return inFlight
   }
 }
 
