@@ -2,15 +2,10 @@
 .env
 .worktrees/
 /result
-.crush/
 .venv/
 .task/
 __pycache__/
 *.py[cod]
-/opencode/service.json
-/opencode/node_modules/
-/opencode/package.json
-/opencode/package-lock.json
-/opencode/bun.lock
 .pytest_cache/
 .ruff_cache/
+ghostty/theme-current

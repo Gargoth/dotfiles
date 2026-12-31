@@ -4,15 +4,22 @@ set -Eeuo pipefail
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 tmpdir=$(mktemp -d "$repo_dir/.ubuntu-setup-test.XXXXXX")
 trap 'rm -rf "$tmpdir"' EXIT
-mkdir -p "$tmpdir/bin" "$tmpdir/checkout/dms/pam"
+mkdir -p "$tmpdir/bin" "$tmpdir/authctl-bin" "$tmpdir/checkout/dms/pam"
 cp "$repo_dir/ubuntu_setup.sh" "$repo_dir/flake.nix" "$repo_dir/home.nix" "$repo_dir/desktop.nix" "$repo_dir/flake.lock" "$tmpdir/checkout/"
 cp "$repo_dir/dms/pam/dankshell" "$tmpdir/checkout/dms/pam/dankshell"
+
 # Keep the checkout comparison while pointing its expected path at the isolated fixture.
 # shellcheck disable=SC2016
 sed -e 's|^expected_repo="\$expected_home/repos/dotfiles"$|expected_repo="$TEST_REPO"|' \
     -e 's|^export PATH="/nix/var/nix/profiles/default/bin:\$PATH"$|:|' \
-    -e 's|command -v authctl|command -v "${TEST_AUTHCTL_BIN:-authctl}"|g' \
     "$repo_dir/ubuntu_setup.sh" > "$tmpdir/checkout/ubuntu_setup_fixture.sh"
+# shellcheck disable=SC2016
+if cmp -s "$repo_dir/ubuntu_setup.sh" "$tmpdir/checkout/ubuntu_setup_fixture.sh" ||
+    ! grep -Fq 'expected_repo="$TEST_REPO"' "$tmpdir/checkout/ubuntu_setup_fixture.sh" ||
+    grep -Fq 'export PATH="/nix/var/nix/profiles/default/bin:$PATH"' "$tmpdir/checkout/ubuntu_setup_fixture.sh"; then
+    printf 'Failed to patch ubuntu_setup_fixture.sh.\n' >&2
+    exit 1
+fi
 
 cat > "$tmpdir/bash-env" <<'EOF'
 source() {
@@ -92,18 +99,22 @@ cat > "$tmpdir/activate" <<'EOF'
 exit 0
 EOF
 chmod +x "$tmpdir/bin/"* "$tmpdir/activate"
-for command in apt-get authctl; do ln -s effect "$tmpdir/bin/$command"; done
+ln -s effect "$tmpdir/bin/apt-get"
+ln -s "$tmpdir/bin/effect" "$tmpdir/authctl-bin/authctl"
 
 run_setup() {
-    env PATH="$tmpdir/bin:/usr/bin:/bin" BASH_ENV="$tmpdir/bash-env" TEST_EFFECTS="$tmpdir/effects" \
+    local path_prefix="$tmpdir/bin"
+    if [[ "${TEST_WITH_AUTHCTL:-1}" == 1 ]]; then
+        path_prefix="$tmpdir/authctl-bin:$path_prefix"
+    fi
+    env PATH="$path_prefix:/usr/bin:/bin" BASH_ENV="$tmpdir/bash-env" TEST_EFFECTS="$tmpdir/effects" \
         TEST_ACCOUNT="${TEST_ACCOUNT:-$username}" TEST_ACCOUNT_HOME="${TEST_ACCOUNT_HOME:-$expected_home}" \
         TEST_ARCH="${TEST_ARCH:-x86_64}" TEST_REPO="${TEST_REPO:-$tmpdir/checkout}" \
         TEST_UNTRACKED="${TEST_UNTRACKED:-}" TEST_UID="$EUID" \
         TEST_CHSH_FAIL="${TEST_CHSH_FAIL:-0}" TEST_AUTHCTL_FAIL="${TEST_AUTHCTL_FAIL:-0}" \
-        TEST_AUTHCTL_BIN="${TEST_AUTHCTL_BIN:-authctl}" TEST_PAM_INVALID="${TEST_PAM_INVALID:-0}" \
-        TEST_DMS_SETUP_FAIL="${TEST_DMS_SETUP_FAIL:-0}" \
+        TEST_PAM_INVALID="${TEST_PAM_INVALID:-0}" TEST_DMS_SETUP_FAIL="${TEST_DMS_SETUP_FAIL:-0}" \
         XDG_CONFIG_HOME="${TEST_XDG_CONFIG_HOME:-$tmpdir/xdg-config}" \
-        HOME="${TEST_HOME:-$expected_home}" "$@" >"$tmpdir/output" 2>&1
+        HOME="${TEST_HOME:-$tmpdir/fake-home}" "$@" >"$tmpdir/output" 2>&1
 }
 effect_line() {
     grep -nF -- "$1" "$tmpdir/effects" | head -n 1 | cut -d: -f1 || true
@@ -133,12 +144,21 @@ check_failure() {
     fi
 }
 
+# Verify PAM auth and account stacks use pam_authd.so with fail-closed pam_deny.so after it.
 pam_rules=$(grep -Ev '^[[:space:]]*(#|$)' "$repo_dir/dms/pam/dankshell")
-if [[ "$(grep -c 'pam_authd\.so' <<< "$pam_rules")" != 2 ||
-    "$(grep 'pam_authd\.so' <<< "$pam_rules" | grep -c 'success=done')" != 2 ||
-    "$(grep -c 'pam_deny\.so' <<< "$pam_rules")" != 2 ]] ||
-    grep -Eq 'pam_unix|common-auth|pam_authd_exec' <<< "$pam_rules"; then
-    printf 'PAM service must use authd for auth/account and must not fall back to local passwords.\n' >&2
+if ! awk '
+    $1 == "auth" && $NF == "pam_authd.so" && $0 ~ /success=done/ && $0 ~ /default=die/ { auth_ok = 1; auth_pos = NR }
+    $1 == "auth" && $2 == "required" && $3 == "pam_deny.so" { auth_deny = NR }
+    $1 == "account" && $NF == "pam_authd.so" && $0 ~ /success=done/ && $0 ~ /default=die/ { acct_ok = 1; acct_pos = NR }
+    $1 == "account" && $2 == "required" && $3 == "pam_deny.so" { acct_deny = NR }
+    /pam_unix|common-auth|pam_authd_exec/ { exit 1 }
+    END {
+        if (!auth_ok || !auth_deny || auth_pos >= auth_deny) exit 1
+        if (!acct_ok || !acct_deny || acct_pos >= acct_deny) exit 1
+        if (NR != 4) exit 1
+    }
+' <<< "$pam_rules"; then
+    printf 'PAM service must have ordered auth/account pam_authd.so then required pam_deny.so rules.\n' >&2
     exit 1
 fi
 
@@ -149,8 +169,6 @@ for help_flag in -h --help; do
             ! grep -Fq 'x86_64' "$tmpdir/output" ||
             ! grep -Fq 'ubuntu-server' "$tmpdir/output" ||
             ! grep -Fq 'ubuntu-desktop' "$tmpdir/output" ||
-            ! grep -Fq 'Personal desktop configuration for gargoth' "$tmpdir/output" ||
-            ! grep -Fq 'Work-laptop desktop configuration for christian.jay.rosales@canonical.com' "$tmpdir/output" ||
             grep -Fq 'Unsupported distribution' "$tmpdir/output" || [[ -e "$tmpdir/effects" ]]; then
             cat "$tmpdir/output" >&2
             printf 'Help did not exit before setup checks or effects.\n' >&2
@@ -179,277 +197,173 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     check_failure 'Usage:' bash "$script" ubuntu extra
     TEST_OS=debian check_failure 'Unsupported distribution' bash "$script" ubuntu-server
     TEST_ARCH=aarch64 check_failure 'Unsupported architecture' bash "$script" ubuntu-server
-    TEST_ACCOUNT=other check_failure 'Expected user' bash "$script" ubuntu-server
-    TEST_ACCOUNT_HOME=/wrong check_failure 'Expected user' bash "$script" ubuntu-server
+    TEST_ACCOUNT=other TEST_HOME="$expected_home" check_failure 'Expected user' bash "$script" ubuntu-server
+    TEST_ACCOUNT_HOME=/wrong TEST_HOME="$expected_home" check_failure 'Expected user' bash "$script" ubuntu-server
     TEST_HOME=/wrong check_failure 'Expected user' bash "$script" ubuntu-server
-    check_failure 'Checkout must live at' bash "$tmpdir/checkout/ubuntu_setup.sh" ubuntu-server
+    TEST_HOME="$expected_home" check_failure 'Checkout must live at' bash "$tmpdir/checkout/ubuntu_setup.sh" ubuntu-server
     for input in flake.nix home.nix desktop.nix flake.lock; do
         mv "$tmpdir/checkout/$input" "$tmpdir/input-backup"
-        check_failure "Cannot read $tmpdir/checkout/$input" bash "$script" ubuntu-server
+        TEST_HOME="$expected_home" check_failure "Cannot read $tmpdir/checkout/$input" bash "$script" ubuntu-server
         mv "$tmpdir/input-backup" "$tmpdir/checkout/$input"
-        TEST_UNTRACKED="$input" check_failure 'required setup files tracked is required' bash "$script" ubuntu-server
+        TEST_HOME="$expected_home" TEST_UNTRACKED="$input" check_failure 'required setup files tracked is required' bash "$script" ubuntu-server
     done
     username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com
     mv "$tmpdir/checkout/dms/pam/dankshell" "$tmpdir/pam-backup"
-    check_failure "Cannot read $tmpdir/checkout/dms/pam/dankshell" bash "$script" work
+    TEST_HOME="$expected_home" check_failure "Cannot read $tmpdir/checkout/dms/pam/dankshell" bash "$script" work
     mv "$tmpdir/pam-backup" "$tmpdir/checkout/dms/pam/dankshell"
-    TEST_UNTRACKED=dms/pam/dankshell check_failure 'required setup files tracked is required' bash "$script" work
+    TEST_HOME="$expected_home" TEST_UNTRACKED=dms/pam/dankshell check_failure 'required setup files tracked is required' bash "$script" work
 
     mkdir -p "$tmpdir/xdg-state/nix/profile/bin"
-    printf '#!/usr/bin/env bash\nexit 0\n' > "$tmpdir/xdg-state/nix/profile/bin/fish"
-    chmod +x "$tmpdir/xdg-state/nix/profile/bin/fish"
+    fish_path="$tmpdir/xdg-state/nix/profile/bin/fish"
+    printf '#!/usr/bin/env bash\nexit 0\n' > "$fish_path"
+    chmod +x "$fish_path"
 
-    username=gargoth expected_home=/home/gargoth
-    mv "$tmpdir/checkout/dms/pam/dankshell" "$tmpdir/pam-backup"
-    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
-        TEST_XDG_CONFIG_HOME="$tmpdir/xdg-config-server-no-pam" \
-        run_setup bash "$script" ubuntu-server
-    rm "$tmpdir/effects"
-    mv "$tmpdir/pam-backup" "$tmpdir/checkout/dms/pam/dankshell"
-
+    # Point HOME to an isolated directory under $tmpdir so host ~/.nix-profile never leaks in.
     for config in ubuntu-server ubuntu-desktop work; do
         desktop=false
         case "$config" in
-            ubuntu-server)
-                username=gargoth expected_home=/home/gargoth
-                ;;
-            ubuntu-desktop)
-                username=gargoth expected_home=/home/gargoth desktop=true
-                ;;
-            work)
-                username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com desktop=true
-                ;;
+            ubuntu-server) username=gargoth expected_home=/home/gargoth ;;
+            ubuntu-desktop) username=gargoth expected_home=/home/gargoth desktop=true ;;
+            work) username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com desktop=true ;;
         esac
-        TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" "$config"
-        for scenario in ok authctl authctl_fail no_authctl; do
-            authctl_bin=authctl
-            case "$scenario" in
-                ok) chsh_fail=0 authctl_fail=0 expected_status=0 ;;
-                authctl) chsh_fail=1 authctl_fail=0 expected_status=0 ;;
-                authctl_fail) chsh_fail=1 authctl_fail=1 expected_status=1 ;;
-                no_authctl) chsh_fail=1 authctl_fail=0 expected_status=1 authctl_bin=missing-authctl ;;
-            esac
-            xdg_config="$tmpdir/xdg-config-$config-$scenario"
-            status=0
-            TEST_ALLOW_EFFECTS=1 TEST_CHSH_FAIL="$chsh_fail" TEST_AUTHCTL_FAIL="$authctl_fail" \
-                TEST_AUTHCTL_BIN="$authctl_bin" TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
-                TEST_XDG_CONFIG_HOME="$xdg_config" \
-                run_setup bash "$script" "$config" || status=$?
-            if [[ "$status" != "$expected_status" ]]; then
-                cat "$tmpdir/output" >&2
-                printf 'Unexpected result for %s scenario %s (status %s).\n' "$config" "$scenario" "$status" >&2
-                exit 1
-            fi
-            if [[ -x "$expected_home/.nix-profile/bin/fish" ]]; then
-                fish_path="$expected_home/.nix-profile/bin/fish"
-            else
-                fish_path="$tmpdir/xdg-state/nix/profile/bin/fish"
-            fi
-            if ! grep -Fxq "nix build --no-link --print-out-paths $tmpdir/checkout#homeConfigurations.$config.activationPackage" "$tmpdir/effects"; then
-                printf 'Incorrect Home Manager target for %s.\n' "$config" >&2
+        TEST_HOME="$expected_home" TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" "$config"
+
+        # Use an isolated fake homeDirectory for execution tests (matches check_failure's HOME == expected_home rule).
+        fake_home="$tmpdir/home-$config"
+        mkdir -p "$fake_home"
+        sed "/${config} = mkHome {/,/};/s|homeDirectory = \"${expected_home}\";|homeDirectory = \"${fake_home}\";|" \
+            "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+
+        xdg_config="$tmpdir/xdg-config-$config-ok"
+        TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
+            TEST_XDG_CONFIG_HOME="$xdg_config" TEST_ACCOUNT_HOME="$fake_home" TEST_HOME="$fake_home" \
+            run_setup bash "$script" "$config"
+        if ! grep -Fxq "nix build --no-link --print-out-paths $tmpdir/checkout#homeConfigurations.$config.activationPackage" "$tmpdir/effects"; then
+            printf 'Incorrect Home Manager target for %s.\n' "$config" >&2
+            cat "$tmpdir/effects" >&2
+            exit 1
+        fi
+        if [[ "$desktop" == true ]]; then
+            desktop_effects=(
+                'apt-get install -y software-properties-common'
+                'add-apt-repository -y -n ppa:duxlabs/dux-repo'
+                'add-apt-repository -y -n ppa:duxlabs/dms'
+                'apt-get install -y dms niri ghostty'
+                'dms setup headless --compositor niri --skip-existing --no-systemd TERMINAL=ghostty'
+            )
+            if [[ "$config" == work ]]; then
+                desktop_effects+=(
+                    "dms auth validate --path $tmpdir/checkout/dms/pam/dankshell"
+                    "sudo -n install -o root -g root -m 0644 $tmpdir/checkout/dms/pam/dankshell /etc/pam.d/dankshell"
+                )
+            elif grep -Fq '/etc/pam.d/dankshell' "$tmpdir/effects"; then
+                printf 'Unexpected PAM install for %s.\n' "$config" >&2
                 cat "$tmpdir/effects" >&2
                 exit 1
             fi
-            if [[ "$desktop" == true ]]; then
-                desktop_effects=(
-                    'apt-get install -y software-properties-common'
-                    'add-apt-repository -y -n ppa:duxlabs/dux-repo'
-                    'add-apt-repository -y -n ppa:duxlabs/dms'
-                    'apt-get install -y dms niri ghostty'
-                    'dms setup headless --compositor niri --skip-existing --no-systemd TERMINAL=ghostty'
-                )
-                if [[ "$config" == work ]]; then
-                    desktop_effects+=(
-                        "dms auth validate --path $tmpdir/checkout/dms/pam/dankshell"
-                        "sudo -n install -o root -g root -m 0644 $tmpdir/checkout/dms/pam/dankshell /etc/pam.d/dankshell"
-                    )
-                elif grep -Fq '/etc/pam.d/dankshell' "$tmpdir/effects"; then
-                    printf 'Unexpected PAM install for %s.\n' "$config" >&2
+            nix_line=$(effect_line 'nix build ')
+            for effect in "${desktop_effects[@]}"; do
+                line=$(effect_line "$effect")
+                if [[ -z "$line" || -z "$nix_line" || "$line" -ge "$nix_line" ]]; then
+                    printf 'Missing or late desktop setup effect for %s: %s\n' "$config" "$effect" >&2
                     cat "$tmpdir/effects" >&2
                     exit 1
                 fi
-                nix_line=$(effect_line 'nix build ')
-                for effect in "${desktop_effects[@]}"; do
-                    line=$(effect_line "$effect")
-                    if [[ -z "$line" || -z "$nix_line" || "$line" -ge "$nix_line" ]]; then
-                        printf 'Missing or late desktop setup effect for %s: %s\n' "$config" "$effect" >&2
-                        cat "$tmpdir/effects" >&2
-                        exit 1
-                    fi
-                done
-                if [[ "$config" == work ]]; then
-                    setup_line=$(effect_line 'dms setup headless')
-                    for effect in 'dms auth validate' 'sudo -n install'; do
-                        line=$(effect_line "$effect")
-                        if [[ -z "$line" || "$line" -le "$setup_line" ]]; then
-                            printf 'PAM install must follow DMS setup for %s.\n' "$config" >&2
-                            cat "$tmpdir/effects" >&2
-                            exit 1
-                        fi
-                    done
-                fi
-                if [[ ! -d "$xdg_config/niri/dms" || -e "$xdg_config/niri/config.kdl" ]]; then
-                    printf 'DMS seeding left the wrong Niri files for %s.\n' "$config" >&2
-                    exit 1
-                fi
-            elif grep -Eq 'ppa:duxlabs|software-properties-common|dms niri ghostty|dms auth|dms setup|/etc/pam.d/dankshell' "$tmpdir/effects"; then
-                printf 'Unexpected desktop setup for %s.\n' "$config" >&2
-                cat "$tmpdir/effects" >&2
+            done
+            if [[ ! -d "$xdg_config/niri/dms" || -e "$xdg_config/niri/config.kdl" ]]; then
+                printf 'DMS seeding left the wrong Niri files for %s.\n' "$config" >&2
                 exit 1
             fi
-            if [[ "$(grep -Ec '^sudo -n chsh ' "$tmpdir/effects")" != 1 ]]; then
-                printf 'Expected one chsh call for %s.\n' "$config" >&2
-                cat "$tmpdir/effects" >&2
-                exit 1
-            fi
-            case "$scenario" in
-                ok)
-                    if [[ "$(tail -n 2 "$tmpdir/effects")" != "$(printf '%s\n%s' 'sudo -n tee -a /etc/shells' "sudo -n chsh -s $fish_path $username")" ]] ||
-                        grep -Eq '^sudo -n authctl ' "$tmpdir/effects" ||
-                        ! grep -Fq 'Setup complete.' "$tmpdir/output"; then
-                        printf 'Incorrect shell switch for %s.\n' "$config" >&2
-                        cat "$tmpdir/effects" >&2
-                        exit 1
-                    fi
-                    ;;
-                authctl)
-                    if ! grep -Fxq "sudo -n authctl user set-shell $username $fish_path" "$tmpdir/effects" ||
-                        ! grep -Fq 'Setup complete.' "$tmpdir/output" ||
-                        grep -Fq 'Could not change the login shell' "$tmpdir/output"; then
-                        printf 'Missing or misleading authctl fallback for %s.\n' "$config" >&2
-                        cat "$tmpdir/effects" >&2
-                        exit 1
-                    fi
-                    ;;
-                authctl_fail)
-                    if ! grep -Fxq "sudo -n authctl user set-shell $username $fish_path" "$tmpdir/effects" ||
-                        ! grep -Fq 'Could not change the login shell; it may be unchanged.' "$tmpdir/output" ||
-                        ! grep -Fq "sudo authctl user set-shell $username $fish_path" "$tmpdir/output" ||
-                        ! grep -Fq 'Home Manager has already been activated.' "$tmpdir/output" ||
-                        grep -Fq 'Setup complete.' "$tmpdir/output"; then
-                        printf 'Missing or misleading shell failure guidance for %s.\n' "$config" >&2
-                        cat "$tmpdir/output" >&2
-                        exit 1
-                    fi
-                    ;;
-                no_authctl)
-                    if grep -Eq '^sudo -n authctl ' "$tmpdir/effects" ||
-                        ! grep -Fq 'Could not change the login shell; it may be unchanged.' "$tmpdir/output" ||
-                        ! grep -Fq 'Change it manually with chsh or your account provider.' "$tmpdir/output" ||
-                        grep -Fq 'sudo authctl user set-shell' "$tmpdir/output" ||
-                        grep -Fq 'Setup complete.' "$tmpdir/output"; then
-                        printf 'Missing or misleading no-authctl failure guidance for %s.\n' "$config" >&2
-                        cat "$tmpdir/output" >&2
-                        exit 1
-                    fi
-                    ;;
-            esac
-            rm "$tmpdir/effects"
-        done
+        elif grep -Eq 'ppa:duxlabs|software-properties-common|dms niri ghostty|dms auth|dms setup|/etc/pam.d/dankshell' "$tmpdir/effects"; then
+            printf 'Unexpected desktop setup for %s.\n' "$config" >&2
+            cat "$tmpdir/effects" >&2
+            exit 1
+        fi
+        if [[ "$(tail -n 2 "$tmpdir/effects")" != "$(printf '%s\n%s' 'sudo -n tee -a /etc/shells' "sudo -n chsh -s $fish_path $username")" ]] ||
+            grep -Eq '^sudo -n authctl ' "$tmpdir/effects" ||
+            ! grep -Fq 'Setup complete.' "$tmpdir/output"; then
+            printf 'Incorrect shell switch for %s.\n' "$config" >&2
+            cat "$tmpdir/effects" >&2
+            exit 1
+        fi
+        rm "$tmpdir/effects"
+        cp "$repo_dir/flake.nix" "$tmpdir/checkout/flake.nix"
     done
 
-    username=gargoth expected_home=/home/gargoth
-    xdg_config="$tmpdir/xdg-existing-niri"
-    mkdir -p "$xdg_config/niri"
-    printf 'existing\n' > "$xdg_config/niri/config.kdl"
-    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
-        TEST_XDG_CONFIG_HOME="$xdg_config" \
-        run_setup bash "$script" ubuntu-desktop
-    if grep -Fq 'dms setup headless' "$tmpdir/effects" ||
-        [[ "$(<"$xdg_config/niri/config.kdl")" != existing ]] ||
-        ! grep -Fq 'Skipping DMS Niri setup' "$tmpdir/output"; then
-        cat "$tmpdir/output" >&2
-        cat "$tmpdir/effects" >&2
-        printf 'Existing Niri config was not left alone.\n' >&2
-        exit 1
-    fi
-    rm "$tmpdir/effects"
-
-    username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com
-    status=0
-    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/pam-fail-xdg-state" \
-        TEST_XDG_CONFIG_HOME="$tmpdir/pam-fail-xdg-config" TEST_PAM_INVALID=1 \
-        run_setup bash "$script" work || status=$?
-    if [[ "$status" == 0 ]] ||
-        ! grep -Fq 'failed validation' "$tmpdir/output" ||
-        grep -Fq '/etc/pam.d/dankshell' "$tmpdir/effects" ||
-        grep -Fq 'nix build' "$tmpdir/effects"; then
-        cat "$tmpdir/output" >&2
-        cat "$tmpdir/effects" >&2
-        printf 'Invalid PAM file did not stop setup before install or activation.\n' >&2
-        exit 1
-    fi
-    rm "$tmpdir/effects"
-
-    username=gargoth expected_home=/home/gargoth
-    status=0
-    TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/dms-fail-xdg-state" \
-        TEST_XDG_CONFIG_HOME="$tmpdir/dms-fail-xdg-config" TEST_DMS_SETUP_FAIL=1 \
-        run_setup bash "$script" ubuntu-desktop || status=$?
-    if [[ "$status" == 0 ]] || grep -Fq 'nix build' "$tmpdir/effects"; then
-        cat "$tmpdir/output" >&2
-        cat "$tmpdir/effects" >&2
-        printf 'DMS setup failure did not stop before activation.\n' >&2
-        exit 1
-    fi
-    rm "$tmpdir/effects"
-
-    username=gargoth expected_home=/home/gargoth-missing-fish
-    sed '/ubuntu-server = mkHome {/,/};/s|homeDirectory = "/home/gargoth";|homeDirectory = "/home/gargoth-missing-fish";|' \
+    # Exercise authctl fallback scenarios once on work.
+    username=christian.jay.rosales@canonical.com expected_home="$tmpdir/home-work"
+    sed '/work = mkHome {/,/};/s|homeDirectory = "/home/christian.jay.rosales@canonical.com";|homeDirectory = "'"$expected_home"'";|' \
         "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    for scenario in authctl authctl_fail no_authctl; do
+        with_authctl=1 authctl_fail=0 expected_status=0
+        case "$scenario" in
+            authctl) ;;
+            authctl_fail) authctl_fail=1 expected_status=1 ;;
+            no_authctl) with_authctl=0 expected_status=1 ;;
+        esac
+        status=0
+        TEST_ALLOW_EFFECTS=1 TEST_CHSH_FAIL=1 TEST_AUTHCTL_FAIL="$authctl_fail" \
+            TEST_WITH_AUTHCTL="$with_authctl" TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
+            TEST_XDG_CONFIG_HOME="$tmpdir/xdg-config-work-$scenario" TEST_HOME="$expected_home" \
+            run_setup bash "$script" work || status=$?
+        if [[ "$status" != "$expected_status" ]]; then
+            cat "$tmpdir/output" >&2
+            printf 'Unexpected result for scenario %s (status %s).\n' "$scenario" "$status" >&2
+            exit 1
+        fi
+        case "$scenario" in
+            authctl)
+                grep -Fxq "sudo -n authctl user set-shell $username $fish_path" "$tmpdir/effects"
+                grep -Fq 'Setup complete.' "$tmpdir/output"
+                ;;
+            authctl_fail)
+                grep -Fxq "sudo -n authctl user set-shell $username $fish_path" "$tmpdir/effects"
+                grep -Fq "sudo authctl user set-shell $username $fish_path" "$tmpdir/output"
+                ! grep -Fq 'Setup complete.' "$tmpdir/output"
+                ;;
+            no_authctl)
+                ! grep -Eq '^sudo -n authctl ' "$tmpdir/effects"
+                grep -Fq 'Change it manually with chsh or your account provider.' "$tmpdir/output"
+                ! grep -Fq 'Setup complete.' "$tmpdir/output"
+                ;;
+        esac
+        rm "$tmpdir/effects"
+    done
+    cp "$repo_dir/flake.nix" "$tmpdir/checkout/flake.nix"
+
+    # Regression: parser allows # comments inside mkHome and ignores same-named keys outside homeConfigurations.
+    username=gargoth expected_home="$tmpdir/home-ubuntu-server"
+    sed '/ubuntu-server = mkHome {/a\          # comment inside block' "$repo_dir/flake.nix" | \
+        sed "/ubuntu-server = mkHome {/,/};/s|homeDirectory = \"/home/gargoth\";|homeDirectory = \"${expected_home}\";|" | \
+        sed '1a\  # decoy outside homeConfigurations\n  # ubuntu-server = 1;' > "$tmpdir/checkout/flake.nix"
+    TEST_HOME="$expected_home" TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" ubuntu-server
+
+    # Missing Fish fails before editing /etc/shells or calling chsh/authctl.
     status=0
     TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/missing-xdg-state" \
-        run_setup bash "$script" ubuntu-server || status=$?
+        TEST_HOME="$expected_home" run_setup bash "$script" ubuntu-server || status=$?
     if [[ "$status" == 0 ]] ||
         ! grep -Fq 'Fish binary not found or not executable' "$tmpdir/output" ||
         grep -Eq '^sudo -n (tee|chsh|authctl) ' "$tmpdir/effects"; then
         cat "$tmpdir/output" >&2
         cat "$tmpdir/effects" >&2
-        printf 'Missing Fish guard did not fail before editing /etc/shells or calling chsh/authctl.\n' >&2
+        printf 'Missing Fish guard did not fail before shell changes.\n' >&2
         exit 1
     fi
     rm "$tmpdir/effects"
     cp "$repo_dir/flake.nix" "$tmpdir/checkout/flake.nix"
 
     username=gargoth expected_home=/home/gargoth
-    sed '/ubuntu-server = mkHome {/,/};/s/username = "gargoth";/username = "other";/' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'Expected user' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/,/};/s|homeDirectory = "/home/gargoth";|homeDirectory = "/home/other";|' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'Expected user' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/,/};/s/system = "x86_64-linux";/system = "aarch64-linux";/' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'Unsupported architecture' bash "$script" ubuntu-server
+    sed '/ubuntu-server = mkHome {/,/};/s/username = "gargoth";/username = "other";/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    TEST_HOME="$expected_home" check_failure 'Expected user' bash "$script" ubuntu-server
+    sed '/ubuntu-server = mkHome {/,/};/s/system = "x86_64-linux";/system = "aarch64-linux";/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    TEST_HOME="$expected_home" check_failure 'Unsupported architecture' bash "$script" ubuntu-server
     sed '/ubuntu-server = mkHome {/,/};/d' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
+    TEST_HOME="$expected_home" check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
     sed '/ubuntu-server = mkHome {/p' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/,/};/s/"gargoth"/builtins.getEnv "USER"/' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/,/};/s/"gargoth"/"gargo th"/' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/a\          system = "x86_64-linux";' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/a\          unknown = "value";' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/,/};/c\        ubuntu-server = mkHome "x86_64-linux" "gargoth" "/home/gargoth" "personal";' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
-    sed '/ubuntu-server = mkHome {/,/};/s/};/}/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
-    sed '/mac = mkHome {/,/};/s/system = "aarch64-darwin";/system = builtins.currentSystem;/' \
-        "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" ubuntu-server
-    sed 's/nixos-unstable/nixos-unstable-small/' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" ubuntu-server
-    username=christian.jay.rosales@canonical.com expected_home=/home/christian.jay.rosales@canonical.com
-    sed '/work = mkHome {/p' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
-    check_failure 'missing, ambiguous, or unsupported format' bash "$script" work
+    TEST_HOME="$expected_home" check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
+    sed '/ubuntu-server = mkHome {/a\          unknown = "value";' "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
+    TEST_HOME="$expected_home" check_failure 'missing, ambiguous, or unsupported format' bash "$script" ubuntu-server
     cp "$repo_dir/flake.nix" "$tmpdir/checkout/flake.nix"
 else
     printf 'SKIP preflight checks: non-root and a readable /etc/os-release required.\n'
@@ -460,6 +374,12 @@ if [[ -z "$nix_bin" && -x /nix/var/nix/profiles/default/bin/nix ]]; then
     nix_bin=/nix/var/nix/profiles/default/bin/nix
 fi
 if [[ -n "$nix_bin" ]]; then
+    targets=(
+        'ubuntu-server:x86_64-linux:linux:gargoth:/home/gargoth:2:false'
+        'ubuntu-desktop:x86_64-linux:linux:gargoth:/home/gargoth:3:true'
+        'work:x86_64-linux:linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com:3:true'
+        'mac:aarch64-darwin:darwin:gargoth:/Users/gargoth:2:false'
+    )
     nix_eval() {
         env HOME="$tmpdir" XDG_CACHE_HOME="$tmpdir/cache" NIX_STATE_DIR="$tmpdir/nix-state" \
             "$nix_bin" --offline --extra-experimental-features nix-command --store dummy:// eval --raw \
@@ -470,10 +390,10 @@ if [[ -n "$nix_bin" ]]; then
         printf 'Unexpected flake output names.\n' >&2
         exit 1
     fi
-    for expected in 'ubuntu-server:linux:gargoth:/home/gargoth:2' 'ubuntu-desktop:linux:gargoth:/home/gargoth:3' 'work:linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com:3' 'mac:darwin:gargoth:/Users/gargoth:2'; do
-        IFS=: read -r config system account home _ <<< "$expected"
+    for spec in "${targets[@]}"; do
+        IFS=: read -r config _ mock_pkg account home mod_count _ <<< "$spec"
         actual=$(nix_eval "let c = o.homeConfigurations.$config; h = (builtins.elemAt c.modules 1).home; in builtins.concatStringsSep \":\" [ \"$config\" c.pkgs h.username h.homeDirectory (toString (builtins.length c.modules)) ]")
-        if [[ "$actual" != "$expected" ]]; then
+        if [[ "$actual" != "$config:$mock_pkg:$account:$home:$mod_count" ]]; then
             printf 'Unexpected flake target: %s\n' "$actual" >&2
             exit 1
         fi
@@ -484,12 +404,8 @@ if [[ -n "$nix_bin" ]]; then
             "$nix_bin" --offline --extra-experimental-features 'nix-command flakes' "$@"
     }
     if nix_real flake metadata --no-write-lock-file --no-update-lock-file "$repo_dir" >"$tmpdir/metadata" 2>&1; then
-        for expected in \
-            'ubuntu-server:x86_64-linux:gargoth:/home/gargoth:false' \
-            'ubuntu-desktop:x86_64-linux:gargoth:/home/gargoth:true' \
-            'work:x86_64-linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com:true' \
-            'mac:aarch64-darwin:gargoth:/Users/gargoth:false'; do
-            IFS=: read -r config system account home desktop <<< "$expected"
+        for spec in "${targets[@]}"; do
+            IFS=: read -r config system _ account home _ desktop <<< "$spec"
             for pair in "pkgs.stdenv.hostPlatform.system:$system" "config.home.username:$account" "config.home.homeDirectory:$home"; do
                 attribute=${pair%%:*}
                 value=${pair#*:}

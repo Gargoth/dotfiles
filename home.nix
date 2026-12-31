@@ -2,7 +2,17 @@
 let
   dotfiles = "${config.home.homeDirectory}/repos/dotfiles";
   link = name: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${name}";
-  configDirs = [ "fish" "ghostty" "nvim" "tmux" "tuicr" ];
+  configDirs = [ "fish" "nvim" "tuicr" ];
+  opencodeEntries = [
+    "opencode.jsonc"
+    "cli.json"
+    "plugins"
+    "agents"
+    "commands"
+    "herdr-tui-session.js"
+    "herdr-opencode"
+    "profiles"
+  ];
   antigravityConfigEntries = [
     "rules/antigravity-adapter.md"
     "skills.json"
@@ -36,16 +46,6 @@ let
     else
       throw "Unsupported or invalid MCP server '${name}' in ${opencodeProfileFile}"
   ) enabledMcpServers;
-  opencodeEntries = [
-    "opencode.jsonc"
-    "cli.json"
-    "plugins"
-    "agents"
-    "commands"
-    "herdr-tui-session.js"
-    "herdr-opencode"
-    "profiles"
-  ];
 in
 {
   home.stateVersion = "25.11";
@@ -74,7 +74,6 @@ in
     aria2
     python3
     uv
-    pipx
     bun
     nodejs
     pnpm
@@ -104,13 +103,18 @@ in
   xdg.configFile = lib.genAttrs configDirs (name: {
     source = link name;
   }) // {
+    "ghostty/config".source = link "ghostty/config";
+    "ghostty/themes/dankcolors".source = link "ghostty/themes/dankcolors";
     "herdr/config.toml".source = link "herdr/config.toml";
     "herdr/scripts".source = link "herdr/scripts";
     "opencode/AGENTS.md".source = link "ai/AGENTS.md";
     "opencode/skills".source = link "ai/skills";
-    "tmux-plugins.conf".text = lib.concatMapStrings
-      (plugin: ''run-shell "${plugin.rtp}"'' + "\n")
-      (with pkgs.tmuxPlugins; [ sensible pain-control yank ]);
+    "tmux/tmux.conf".source = link "tmux/tmux.conf";
+    "tmux/plugins.conf".text =
+      ''set-option -g default-shell "${pkgs.fish}/bin/fish"'' + "\n"
+      + lib.concatMapStrings
+        (plugin: ''run-shell "${plugin.rtp}"'' + "\n")
+        (with pkgs.tmuxPlugins; [ sensible pain-control yank ]);
   } // lib.listToAttrs (map (name: {
     name = "opencode/${name}";
     value.source = link "opencode/${name}";

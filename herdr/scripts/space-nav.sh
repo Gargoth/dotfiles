@@ -2,27 +2,24 @@
 # Cycle through top-level Herdr spaces, skipping linked Git worktrees.
 set -eu
 
-case "${1:-}" in
-  --prev) direction="prev" ;;
-  --next) direction="next" ;;
+case "$#:${1:-}" in
+  1:--prev) direction="prev" ;;
+  1:--next) direction="next" ;;
   *)
     printf 'usage: %s --prev|--next\n' "$0" >&2
     exit 2
     ;;
 esac
 
-if [ "$#" -ne 1 ]; then
-  printf 'usage: %s --prev|--next\n' "$0" >&2
-  exit 2
-fi
-
 herdr_bin="${HERDR_BIN_PATH:-herdr}"
 active_id="${HERDR_ACTIVE_WORKSPACE_ID:-}"
 
 target="$(
   "$herdr_bin" workspace list | jq -r --arg dir "$direction" --arg active "$active_id" '
+    def is_wt: .worktree.is_linked_worktree // false;
+    def idx_of($list; $id): $list | map(.workspace_id == $id) | index(true);
     (.result.workspaces // []) as $ws
-    | [ $ws[] | select((.worktree.is_linked_worktree // false) == false) ] as $top
+    | [ $ws[] | select(is_wt | not) ] as $top
     | ($top | length) as $n
     | if $n == 0 then empty
       else
@@ -32,29 +29,25 @@ target="$(
           ($ws | map(select(.focused == true)) | first)
         end) as $cur
         | if $cur == null then empty
-          elif $n == 1 then
-            if ($cur.worktree.is_linked_worktree // false) then $top[0].workspace_id else empty end
           else
-            (if ($cur.worktree.is_linked_worktree // false) then
-              ($ws | map(.workspace_id == $cur.workspace_id) | index(true)) as $pos
-              | ($ws[0:$pos] | map(select((.worktree.is_linked_worktree // false) == false)) | last) as $parent
-              | if $parent != null then
-                  ($top | map(.workspace_id == $parent.workspace_id) | index(true))
-                else null end
+            (if ($cur | is_wt) then
+              idx_of($ws; $cur.workspace_id) as $pos
+              | ($ws[0:$pos] | map(select(is_wt | not)) | last) as $parent
+              | if $parent != null then idx_of($top; $parent.workspace_id) else null end
             else
-              ($top | map(.workspace_id == $cur.workspace_id) | index(true))
+              idx_of($top; $cur.workspace_id)
             end) as $idx
-            | if $idx == null then
+            | (if $idx == null then
                 (if $dir == "prev" then $top[$n - 1].workspace_id else $top[0].workspace_id end)
               else
-                (if $dir == "prev" then -1 else 1 end) as $step
-                | $top[(($idx + $step + $n) % $n)].workspace_id
-              end
+                $top[($idx + (if $dir == "prev" then -1 else 1 end) + $n) % $n].workspace_id
+              end)
+            | select(. != $cur.workspace_id)
           end
       end
   '
 )"
 
-if [ -n "$target" ] && [ "$target" != "$active_id" ]; then
+if [ -n "$target" ]; then
   "$herdr_bin" workspace focus "$target" >/dev/null
 fi

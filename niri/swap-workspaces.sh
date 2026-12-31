@@ -4,12 +4,16 @@ set -eu
 
 tab=$(printf '\t')
 
-# Move a workspace to a monitor index when it isn't already there.
-reorder_workspace() {
-    idx=$(niri msg --json workspaces | jq -r --argjson id "$1" --arg out "$2" '
+workspace_idx() {
+    niri msg --json workspaces | jq -r --argjson id "$1" --arg out "$2" '
         [.[] | select(.id == $id and .output == $out)]
         | if length == 1 then .[0].idx | tostring else empty end
-    ')
+    '
+}
+
+# Move a workspace to a monitor index when it isn't already there.
+reorder_workspace() {
+    idx=$(workspace_idx "$1" "$2")
     if [ -n "$idx" ] && [ "$idx" != "$3" ]; then
         # Index references resolve on the active monitor.
         niri msg action focus-monitor "$2"
@@ -18,7 +22,7 @@ reorder_workspace() {
 }
 
 # Active workspaces on live outputs, with the focused one first:
-# output, id, idx, empty (1 when the workspace has no name or windows).
+# output, id, idx, empty (1 when the workspace has no name and no windows).
 workspaces=$(niri msg --json workspaces)
 active=$(printf '%s\n' "$workspaces" | jq -r '
     [.[] | select(.output != null and .is_active)]
@@ -54,11 +58,7 @@ fi
 niri msg action move-workspace-to-monitor "$out_b"
 reorder_workspace "$ws_a_id" "$out_b" "$idx_b"
 
-workspaces=$(niri msg --json workspaces)
-ws_b_idx=$(printf '%s\n' "$workspaces" | jq -r --argjson id "$ws_b_id" --arg out "$out_b" '
-    [.[] | select(.id == $id and .output == $out)]
-    | if length == 1 then .[0].idx | tostring else empty end
-')
+ws_b_idx=$(workspace_idx "$ws_b_id" "$out_b")
 if [ -z "$ws_b_idx" ]; then
     # An empty unnamed B workspace can be pruned during move 1; A then only
     # needs its fallback workspace focused, which the code below handles.
@@ -67,7 +67,8 @@ if [ -z "$ws_b_idx" ]; then
         exit 1
     fi
 else
-    # Move B's original workspace without unfocusing A's workspace on B.
+    # Focus B explicitly before resolving --reference (focus-follows-mouse may shift it).
+    niri msg action focus-monitor "$out_b"
     niri msg action move-workspace-to-monitor --reference "$ws_b_idx" "$out_a"
     reorder_workspace "$ws_b_id" "$out_a" "$idx_a"
 fi

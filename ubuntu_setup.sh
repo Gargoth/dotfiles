@@ -59,94 +59,89 @@ if [[ "${ID:-}" != ubuntu || "${VERSION_ID:-}" != 26.04 ]]; then
 fi
 
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-for input in flake.nix home.nix desktop.nix flake.lock; do
+tracked_inputs=(flake.nix home.nix desktop.nix flake.lock)
+if [[ "$hm_config" == work ]]; then
+    tracked_inputs+=(dms/pam/dankshell)
+fi
+for input in "${tracked_inputs[@]}"; do
     if [[ ! -f "$repo_dir/$input" || ! -r "$repo_dir/$input" ]]; then
         printf 'Cannot read %s/%s.\n' "$repo_dir" "$input" >&2
         exit 1
     fi
 done
 
-# Parse one multi-line literal mkHome block without requiring Nix during preflight.
+# Parse one multi-line literal mkHome block inside homeConfigurations without requiring Nix.
 # shortcut: fields inside each block must use one-liner literals; update this parser if the format changes.
-entry_pattern="^[[:space:]]*${hm_config}[[:space:]]*=[[:space:]]*mkHome[[:space:]]*\{[[:space:]]*$"
-declarations=0
-entry_found=false
-in_entry=false
-entry_valid=true
-entry_system=""
-entry_user=""
-entry_home=""
-entry_profile=""
-entry_desktop=false
-seen_system=false
-seen_user=false
-seen_home=false
-seen_profile=false
-seen_desktop=false
-while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^[[:space:]]*${hm_config}[[:space:]]*= ]]; then
-        declarations=$((declarations + 1))
-        if (( declarations == 1 )) && [[ "$line" =~ $entry_pattern ]]; then
-            in_entry=true
-        fi
-        continue
-    fi
-    if [[ "$in_entry" != true ]]; then
-        continue
-    fi
-    if [[ "$line" =~ ^[[:space:]]*'};'[[:space:]]*$ ]]; then
-        in_entry=false
-        entry_found=true
-        continue
-    fi
-    if [[ "$line" =~ ^[[:space:]]*$ ]]; then
-        continue
-    fi
-    if [[ "$line" =~ ^[[:space:]]*([A-Za-z][A-Za-z0-9_]*)[[:space:]]*=[[:space:]]*\"([^\"]*)\"[[:space:]]*\;[[:space:]]*$ ]]; then
-        key=${BASH_REMATCH[1]}
-        value=${BASH_REMATCH[2]}
-        case "$key" in
-            system)
-                if [[ "$seen_system" == true ]]; then entry_valid=false; else seen_system=true; entry_system=$value; fi
-                ;;
-            username)
-                if [[ "$seen_user" == true ]]; then entry_valid=false; else seen_user=true; entry_user=$value; fi
-                ;;
-            homeDirectory)
-                if [[ "$seen_home" == true ]]; then entry_valid=false; else seen_home=true; entry_home=$value; fi
-                ;;
-            opencodeDefaultProfile)
-                if [[ "$seen_profile" == true ]]; then entry_valid=false; else seen_profile=true; entry_profile=$value; fi
-                ;;
-            *)
-                entry_valid=false
-                ;;
-        esac
-    elif [[ "$line" =~ ^[[:space:]]*desktop[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*\;[[:space:]]*$ ]]; then
-        if [[ "$seen_desktop" == true ]]; then
-            entry_valid=false
-        else
-            seen_desktop=true
-            entry_desktop=${BASH_REMATCH[1]}
-        fi
-    else
-        entry_valid=false
-    fi
-done < "$repo_dir/flake.nix"
-
-if [[ "$declarations" != 1 ]] || [[ "$in_entry" == true ]] || [[ "$entry_found" != true ]] || [[ "$entry_valid" != true ]] ||
-    [[ "$seen_system" != true ]] || [[ "$seen_user" != true ]] || [[ "$seen_home" != true ]] || [[ "$seen_profile" != true ]] ||
-    [[ ! "$entry_system" =~ ^[a-z0-9_+-]+$ ]] ||
-    [[ ! "$entry_user" =~ ^[a-z_][a-z0-9_.@-]*[$]?$ ]] ||
-    [[ ! "$entry_home" =~ ^/home/[a-z_][a-z0-9_.@-]*[$]?$ ]] ||
-    [[ ! "$entry_profile" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+parse_error() {
     printf 'Expected exactly one multi-line literal mkHome block for %s in flake.nix; missing, ambiguous, or unsupported format.\n' "$hm_config" >&2
     exit 1
+}
+parsed=$(awk -v target="$hm_config" '
+    /^[[:space:]]*homeConfigurations[[:space:]]*=[[:space:]]*\{[[:space:]]*$/ {
+        if (in_hm) exit 1
+        in_hm = 1
+        depth = 1
+        next
+    }
+    !in_hm { next }
+    in_entry && /^[[:space:]]*\};[[:space:]]*$/ {
+        in_entry = 0
+        found = 1
+        depth--
+        next
+    }
+    !in_entry && $0 ~ "^[[:space:]]*" target "[[:space:]]*=" {
+        decls++
+        if (decls == 1 && $0 ~ "^[[:space:]]*" target "[[:space:]]*=[[:space:]]*mkHome[[:space:]]*\\{[[:space:]]*$") {
+            in_entry = 1
+        }
+        if ($0 ~ /\{/) depth++
+        if ($0 ~ /\}/) depth--
+        next
+    }
+    !in_entry {
+        if ($0 ~ /^[[:space:]]*#/) next
+        if ($0 ~ /\{/) depth++
+        if ($0 ~ /\}/) depth--
+        if (depth <= 0) in_hm = 0
+        next
+    }
+    /^[[:space:]]*(#.*)?$/ { next }
+    # Match literal string fields: key = "value";
+    /^[[:space:]]*[A-Za-z][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*"[^"]*"[[:space:]]*;[[:space:]]*$/ {
+        line = $0
+        sub(/^[[:space:]]*/, "", line)
+        key = line
+        sub(/[[:space:]]*=.*$/, "", key)
+        val = line
+        sub(/^[^"]*"/, "", val)
+        sub(/"[[:space:]]*;[[:space:]]*$/, "", val)
+        if (key != "system" && key != "username" && key != "homeDirectory" && key != "opencodeDefaultProfile") exit 1
+        if (seen[key]++) exit 1
+        entry[key] = val
+        next
+    }
+    /^[[:space:]]*desktop[[:space:]]*=[[:space:]]*(true|false)[[:space:]]*;[[:space:]]*$/ {
+        if (seen["desktop"]++) exit 1
+        entry["desktop"] = ($0 ~ /true/) ? "true" : "false"
+        next
+    }
+    { exit 1 }
+    END {
+        if (decls != 1 || in_entry || !found) exit 1
+        if (!seen["system"] || !seen["username"] || !seen["homeDirectory"] || !seen["opencodeDefaultProfile"]) exit 1
+        desktop = seen["desktop"] ? entry["desktop"] : "false"
+        printf "%s\t%s\t%s\t%s\t%s\n", entry["system"], entry["username"], entry["homeDirectory"], entry["opencodeDefaultProfile"], desktop
+    }
+' "$repo_dir/flake.nix") || parse_error
+
+IFS=$'\t' read -r selected_system ubuntu_user expected_home entry_profile desktop <<< "$parsed"
+if [[ ! "$selected_system" =~ ^[a-z0-9_+-]+$ ]] ||
+    [[ ! "$ubuntu_user" =~ ^[a-z_][a-z0-9_.@-]*[$]?$ ]] ||
+    [[ ! "$expected_home" =~ ^/home/[a-z_][a-z0-9_.@-]*[$]?$ ]] ||
+    [[ ! "$entry_profile" =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+    parse_error
 fi
-selected_system=$entry_system
-ubuntu_user=$entry_user
-expected_home=$entry_home
-desktop=$entry_desktop
 if [[ "$selected_system" != x86_64-linux || "$(uname -m)" != x86_64 ]]; then
     printf 'Unsupported architecture: flake target %s, host %s.\n' "$selected_system" "$(uname -m)" >&2
     exit 1
@@ -166,14 +161,6 @@ if [[ "$repo_dir" != "$expected_repo" ]]; then
     printf 'Checkout must live at %s; found %s. Move it or update home.nix, desktop.nix, and this check.\n' \
         "$expected_repo" "$repo_dir" >&2
     exit 1
-fi
-tracked_inputs=(flake.nix home.nix desktop.nix flake.lock)
-if [[ "$hm_config" == work ]]; then
-    if [[ ! -f "$repo_dir/dms/pam/dankshell" || ! -r "$repo_dir/dms/pam/dankshell" ]]; then
-        printf 'Cannot read %s/dms/pam/dankshell.\n' "$repo_dir" >&2
-        exit 1
-    fi
-    tracked_inputs+=(dms/pam/dankshell)
 fi
 if ! command -v git >/dev/null ||
     [[ "$(git -C "$repo_dir" rev-parse --show-toplevel 2>/dev/null)" != "$repo_dir" ]] ||
@@ -261,8 +248,13 @@ if [[ ! -x "$fish_path" ]]; then
         "$HOME/.nix-profile/bin/fish" "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin/fish" >&2
     exit 1
 fi
-if ! grep -qxF "$fish_path" /etc/shells; then
+shell_grep=0
+grep -qxF "$fish_path" /etc/shells || shell_grep=$?
+if (( shell_grep == 1 )); then
     printf '%s\n' "$fish_path" | sudo -n tee -a /etc/shells >/dev/null
+elif (( shell_grep > 1 )); then
+    printf 'Cannot read /etc/shells.\n' >&2
+    exit 1
 fi
 if ! sudo -n chsh -s "$fish_path" "$ubuntu_user"; then
     printf 'chsh failed; trying authctl for an authd-managed account...\n'
