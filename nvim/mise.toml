@@ -1,4 +1,0 @@
-[tools]
-"aqua:neovim/neovim" = "0.13.0"
-"aqua:go-task/task" = "3.53.1"
-stylua = "2.5.2"

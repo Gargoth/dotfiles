@@ -22,6 +22,13 @@ return {
             desc = 'Toggle snacks explorer',
         },
         {
+            '<leader>/',
+            function()
+                Snacks.picker.lines()
+            end,
+            desc = '[/] Fuzzily search in current buffer',
+        },
+        {
             '<leader><leader>',
             function()
                 Snacks.picker.buffers()
@@ -43,6 +50,13 @@ return {
             desc = '[S]earch [F]iles',
         },
         {
+            '<leader>ss',
+            function()
+                Snacks.picker.treesitter()
+            end,
+            desc = '[S]earch Treesitter [S]ymbols',
+        },
+        {
             '<leader>sgr',
             function()
                 Snacks.picker.grep()
@@ -55,6 +69,13 @@ return {
                 Snacks.picker.git_status()
             end,
             desc = '[S]earch by [G]it [S]tatus',
+        },
+        {
+            '<leader>sgc',
+            function()
+                require('utils.review').pick_changed_files()
+            end,
+            desc = '[S]earch [G]it [C]hanged files',
         },
         {
             '<leader>sgd',

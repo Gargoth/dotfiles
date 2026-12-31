@@ -1,14 +1,42 @@
+---@diagnostic disable: undefined-global
 return {
+    {
+        'mason-org/mason.nvim',
+        config = true,
+        keys = {
+            { '<leader>cm', ':Mason<CR>', mode = { 'n' }, desc = 'Toggle Mason' },
+        },
+    },
+    {
+        'mason-org/mason-lspconfig.nvim',
+        opts = { automatic_enable = true },
+    },
+    {
+        'folke/lazydev.nvim',
+        ft = 'lua',
+        opts = {
+            library = {
+                { path = '${3rd}/luv/library', words = { 'vim%.uv' } },
+            },
+        },
+    },
+    {
+        'romus204/tree-sitter-manager.nvim',
+        opts = {
+            ensure_installed = {},
+            auto_install = false,
+        },
+        keys = {
+            { '<leader>ct', '<cmd>TSManager<cr>', desc = 'Toggle tree-sitter manager' },
+        },
+    },
     {
         'neovim/nvim-lspconfig',
         dependencies = {
-            require('plugins.mason-nvim'),
-            require('plugins.mason-lspconfig-nvim'),
-            require('plugins.mason-tool-installer-nvim'),
-            require('plugins.fidget-nvim'),
-            require('plugins.lazydev'),
-            require('plugins.blink-cmp'),
-            require('plugins.conform-nvim'),
+            'mason-org/mason.nvim',
+            'mason-org/mason-lspconfig.nvim',
+            'j-hui/fidget.nvim',
+            'folke/lazydev.nvim',
         },
         config = function()
             vim.api.nvim_create_autocmd('LspAttach', {
@@ -29,7 +57,9 @@ return {
                     map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction')
                     map('<leader>c[', vim.lsp.buf.incoming_calls, '[C]ode Incoming Calls')
                     map('<leader>c]', vim.lsp.buf.outgoing_calls, '[C]ode Outgoing Calls')
-                    map('<leader>sw', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[S]earch [W]orkspace')
+                    map('<leader>sw', function()
+                        Snacks.picker.lsp_workspace_symbols()
+                    end, '[S]earch [W]orkspace')
 
                     if client and client:supports_method('textDocument/inlayHint') then
                         map('<leader>uh', function()
@@ -39,30 +69,6 @@ return {
                     end
                 end,
             })
-
-            require('tools.install').setup()
-
-            local registry = require('mason-registry')
-            local package_to_server = require('mason-lspconfig').get_mappings().package_to_lspconfig
-            -- mason-lspconfig caches enabled servers and does not handle uninstall/reinstall.
-            registry:on(
-                'package:install:success',
-                vim.schedule_wrap(function(package)
-                    local server = package_to_server[package.name]
-                    if server then
-                        vim.lsp.enable(server)
-                    end
-                end)
-            )
-            registry:on(
-                'package:uninstall:success',
-                vim.schedule_wrap(function(package)
-                    local server = package_to_server[package.name]
-                    if server then
-                        vim.lsp.enable(server, false)
-                    end
-                end)
-            )
 
             vim.diagnostic.config({ virtual_text = false })
         end,

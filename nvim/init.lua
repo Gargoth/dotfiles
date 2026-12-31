@@ -1,20 +1,30 @@
--- [[ Setting global editor variables ]]
-require('globals')
-
--- [[ Setting options ]]
 require('options')
-
--- [[ Native Keymaps (not related to plugins) ]]
 require('keymaps')
+require('autocmds')
 
--- [[ Bootstrap `lazy.nvim` plugin manager ]]
-require('lazy-bootstrap')
+local lazypath = vim.fn.stdpath('data') .. '/lazy/lazy.nvim'
+if not vim.uv.fs_stat(lazypath) then
+    local out = vim.fn.system({
+        'git',
+        'clone',
+        '--filter=blob:none',
+        '--branch=stable',
+        'https://github.com/folke/lazy.nvim.git',
+        lazypath,
+    })
+    if vim.v.shell_error ~= 0 then
+        error('Error cloning lazy.nvim:\n' .. out)
+    end
+end
+vim.opt.rtp:prepend(lazypath)
 
--- [[ Load plugins ]]
-require('lazy-plugins')
+require('lazy').setup({
+    spec = { { import = 'plugins' } },
+    install = { colorscheme = { 'catppuccin-mocha', 'gruvbox' } },
+})
 
--- [[ Load default colorscheme ]]
-require('auto-colorscheme')
-
--- [[ Source all autocommands ]]
-require('source-autocommands')
+local colorscheme_map = {
+    catppuccin = 'catppuccin-mocha',
+    gruvbox = 'gruvbox',
+}
+vim.cmd.colorscheme(colorscheme_map[vim.env.current_theme] or 'catppuccin-mocha')

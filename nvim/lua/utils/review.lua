@@ -63,4 +63,26 @@ function M.pick()
     })
 end
 
+--- Pick files changed against the remote default branch (fallback: `main`).
+function M.pick_changed_files()
+    local base = vim.trim(vim.fn.system({ 'git', 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD' }))
+    if vim.v.shell_error ~= 0 or base == '' then
+        base = 'main'
+    end
+    local files = vim.fn.systemlist({ 'git', 'diff', '--name-only', base .. '...HEAD' })
+    if vim.v.shell_error ~= 0 then
+        vim.notify('Failed to list git changes against ' .. base, vim.log.levels.WARN)
+        return
+    end
+    local items = {}
+    for _, file in ipairs(files) do
+        items[#items + 1] = { text = file, file = file }
+    end
+    Snacks.picker.pick({
+        title = 'Git changed files from ' .. base,
+        items = items,
+        format = 'file',
+    })
+end
+
 return M
