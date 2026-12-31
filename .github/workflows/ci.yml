@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: stylua@2.5.2
+      - name: Install fish
+        run: sudo apt-get update && sudo apt-get install -y fish
+      - name: Install Python check tools
+        run: uv sync --all-groups
+      - name: Run repository checks
+        run: make check
+      - name: Check Lua formatting
+        run: stylua --check nvim
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - name: Verify Home Manager MCP plugin generation
+        run: |
+          test "$(nix eval --json '.#homeConfigurations.mac.config.home.file' --apply 'f: f ? ".gemini/config/plugins/opencode-mcp/mcp_config.json"')" = "false"
+          test "$(nix eval --json '.#homeConfigurations.ubuntu-server.config.home.file' --apply 'f: f ? ".gemini/config/plugins/opencode-mcp/mcp_config.json"')" = "false"
+          test "$(nix eval --json '.#homeConfigurations.ubuntu-desktop.config.home.file' --apply 'f: f ? ".gemini/config/plugins/opencode-mcp/mcp_config.json"')" = "false"
+          test "$(nix eval --json '.#homeConfigurations.work.config.home.file' --apply 'f: f ? ".gemini/config/plugins/opencode-mcp/mcp_config.json"')" = "true"
+      - name: Verify setup script and flake alignment
+        run: bash tests/ubuntu_setup_test.sh
+      - name: Build Linux Home Manager configurations
+        run: |
+          nix build --no-link '.#homeConfigurations.ubuntu-server.activationPackage'
+          nix build --no-link '.#homeConfigurations.ubuntu-desktop.activationPackage'
+          nix build --no-link '.#homeConfigurations.work.activationPackage'
