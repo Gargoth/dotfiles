@@ -1,0 +1,11 @@
+{
+  "herdr": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "bash ./hooks/herdr-agent-state.sh session",
+        "timeout": 10
+      }
+    ]
+  }
+}

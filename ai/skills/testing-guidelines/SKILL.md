@@ -22,7 +22,7 @@ Project-owned behavior includes business rules and calculations, state-machine t
 - **Third-party & schema logic**: Wrapping a dependency or mocking it does not make its behavior yours. Do not recreate a dependency's call protocol with wired-together mocks and call it compatibility testing. When a schema holds project-owned domain logic, extract it into a pure helper and test it directly instead of testing through schema parsing.
 - **Pass-through wrappers**: Do not test wrappers that only forward inputs or return a dependency's result unchanged; mechanical renaming, wrapping, serialization, omission, filtering, or forwarding does not by itself create project-owned behavior.
 - **Property vs. example tests**: Prefer property-based tests for rules that hold across many inputs; keep explicit examples for key boundaries and regressions, and fixed cases when generated inputs add no evidence.
-- **Naming, helpers, and organization**: Use plain, behavior-based test names instead of issue numbers or jargon. Add brief purpose docstrings to test helpers when their names and signatures do not make the setup or assertion obvious. Keep tests for a distinct model in its own test module instead of appending them to another model's tests.
+- **Naming, helpers, and organization**: Use plain, behavior-based test names instead of issue numbers or jargon. Add brief purpose docstrings to test helpers when their names and signatures do not make the setup or assertion obvious. Add `# Arrange` / `# Act` / `# Assert` comments to tests with non-trivial setup; omit them when the phases are already obvious. Keep tests for a distinct model in its own test module instead of appending them to another model's tests.
 
 ## Test-Level Selection
 

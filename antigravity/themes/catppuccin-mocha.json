@@ -1,0 +1,38 @@
+{
+  "name": "Catppuccin Mocha",
+  "light": false,
+  "paintScreen": false,
+  "colors": {
+    "bg": "#1e1e2e",
+    "fg": "#cdd6f4",
+    "accent": "#cba6f7",
+    "border": "#45475a",
+    "userFg": "#89b4fa",
+    "agentFg": "#a6e3a1",
+    "addFg": "#a6e3a1",
+    "removeFg": "#f38ba8",
+    "lineNumFg": "#6c7086",
+    "toolFg": "#94e2d5",
+    "taskFg": "#b4befe",
+    "errorFg": "#f38ba8",
+    "warningFg": "#f9e2af",
+    "linkFg": "#89b4fa",
+    "mutedFg": "#a6adc8",
+    "dimFg": "#6c7086"
+  },
+  "code": {
+    "keyword": "#cba6f7",
+    "string": "#a6e3a1",
+    "comment": "#6c7086",
+    "number": "#fab387",
+    "type": "#f9e2af",
+    "func": "#89b4fa",
+    "atom": "#fab387",
+    "variable": "#cdd6f4",
+    "builtin": "#94e2d5",
+    "operator": "#89dceb",
+    "meta": "#f5c2e7",
+    "property": "#b4befe",
+    "tag": "#f5c2e7"
+  }
+}

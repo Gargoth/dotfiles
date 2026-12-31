@@ -10,17 +10,18 @@
       "action": "external_directory",
       "resource": "~/repos/dotfiles/*",
       "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.gemini/config/*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "~/.gemini/antigravity-cli/*",
+      "effect": "allow"
     }
   ],
-  // Default model profiles live in opencode/profiles/ (dotfiles repository).
-  "agents": {
-    "build": {
-      "mode": "primary"
-    },
-    "plan": {
-      "mode": "primary"
-    }
-  },
   "compaction": {
     "auto": true,
     "buffer": "80%"

@@ -3,15 +3,45 @@ let
   dotfiles = "${config.home.homeDirectory}/repos/dotfiles";
   link = name: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${name}";
   configDirs = [ "fish" "ghostty" "nvim" "tmux" "tuicr" ];
+  antigravityConfigEntries = [
+    "rules/antigravity-adapter.md"
+    "skills.json"
+    "agents/clanker.md"
+    "agents/escalate.md"
+    "agents/reviewer.md"
+    "hooks.json"
+    "hooks/herdr-agent-state.sh"
+  ];
+  opencodeProfileFile = "opencode/profiles/${opencodeDefaultProfile}.json";
+  profileConfig = builtins.fromJSON (builtins.readFile (./. + "/${opencodeProfileFile}"));
+  rawMcpServers = profileConfig.mcp.servers or { };
+  enabledMcpServers = lib.filterAttrs (name: s:
+    let
+      enabled = s.enabled or true;
+    in
+    if builtins.isBool enabled then
+      enabled
+    else
+      throw "MCP server '${name}' in ${opencodeProfileFile} has non-boolean 'enabled'"
+  ) rawMcpServers;
+  antigravityMcpServers = lib.mapAttrs (name: s:
+    if (s.type or "") == "remote" && builtins.isString (s.url or null) && s.url != "" then
+      { url = s.url; } // lib.optionalAttrs (s ? headers) { inherit (s) headers; }
+    else if (s.type or "") == "local" && builtins.isList (s.command or null) && (s.command != [ ]) then
+      {
+        command = builtins.head s.command;
+      }
+      // lib.optionalAttrs (builtins.length s.command > 1) { args = builtins.tail s.command; }
+      // lib.optionalAttrs (s ? environment) { env = s.environment; }
+    else
+      throw "Unsupported or invalid MCP server '${name}' in ${opencodeProfileFile}"
+  ) enabledMcpServers;
   opencodeEntries = [
     "opencode.jsonc"
     "cli.json"
-    "AGENTS.md"
     "plugins"
-    "skills"
     "agents"
     "commands"
-    "tui.jsonc"
     "herdr-tui-session.js"
     "herdr-opencode"
     "profiles"
@@ -76,6 +106,8 @@ in
   }) // {
     "herdr/config.toml".source = link "herdr/config.toml";
     "herdr/scripts".source = link "herdr/scripts";
+    "opencode/AGENTS.md".source = link "ai/AGENTS.md";
+    "opencode/skills".source = link "ai/skills";
     "tmux-plugins.conf".text = lib.concatMapStrings
       (plugin: ''run-shell "${plugin.rtp}"'' + "\n")
       (with pkgs.tmuxPlugins; [ sensible pain-control yank ]);
@@ -83,6 +115,21 @@ in
     name = "opencode/${name}";
     value.source = link "opencode/${name}";
   }) opencodeEntries);
+
+  home.file = {
+    ".gemini/config/AGENTS.md".source = link "ai/AGENTS.md";
+    ".gemini/antigravity-cli/themes/catppuccin-mocha.json".source =
+      link "antigravity/themes/catppuccin-mocha.json";
+  } // lib.listToAttrs (map (name: {
+    name = ".gemini/config/${name}";
+    value.source = link "antigravity/${name}";
+  }) antigravityConfigEntries)
+  // lib.optionalAttrs (antigravityMcpServers != { }) {
+    ".gemini/config/plugins/opencode-mcp/plugin.json".text =
+      builtins.toJSON { name = "opencode-mcp"; } + "\n";
+    ".gemini/config/plugins/opencode-mcp/mcp_config.json".text =
+      builtins.toJSON { mcpServers = antigravityMcpServers; } + "\n";
+  };
 
   home.activation.opencodeProfile = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     opencode_config="${config.xdg.configHome}/opencode/opencode.json"
