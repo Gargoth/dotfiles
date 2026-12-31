@@ -218,7 +218,6 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     printf '#!/usr/bin/env bash\nexit 0\n' > "$fish_path"
     chmod +x "$fish_path"
 
-    # Point HOME to an isolated directory under $tmpdir so host ~/.nix-profile never leaks in.
     for config in ubuntu-server ubuntu-desktop work; do
         desktop=false
         case "$config" in
@@ -228,16 +227,20 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
         esac
         TEST_HOME="$expected_home" TEST_EXPECT_SUDO=1 check_failure 'Noninteractive sudo authorization is required' bash "$script" "$config"
 
-        # Use an isolated fake homeDirectory for execution tests (matches check_failure's HOME == expected_home rule).
-        fake_home="$tmpdir/home-$config"
-        mkdir -p "$fake_home"
+        # Use a nonexistent /home/<name> path that matches ubuntu_setup.sh's homeDirectory rule
+        # without picking up the host user's ~/.nix-profile.
+        fake_home="/home/_dotfiles-test-$config"
         sed "/${config} = mkHome {/,/};/s|homeDirectory = \"${expected_home}\";|homeDirectory = \"${fake_home}\";|" \
             "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
 
         xdg_config="$tmpdir/xdg-config-$config-ok"
-        TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
+        if ! TEST_ALLOW_EFFECTS=1 TEST_ACTIVATION="$tmpdir" XDG_STATE_HOME="$tmpdir/xdg-state" \
             TEST_XDG_CONFIG_HOME="$xdg_config" TEST_ACCOUNT_HOME="$fake_home" TEST_HOME="$fake_home" \
-            run_setup bash "$script" "$config"
+            run_setup bash "$script" "$config"; then
+            cat "$tmpdir/output" >&2
+            printf 'Expected setup to succeed for %s.\n' "$config" >&2
+            exit 1
+        fi
         if ! grep -Fxq "nix build --no-link --print-out-paths $tmpdir/checkout#homeConfigurations.$config.activationPackage" "$tmpdir/effects"; then
             printf 'Incorrect Home Manager target for %s.\n' "$config" >&2
             cat "$tmpdir/effects" >&2
@@ -291,7 +294,7 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     done
 
     # Exercise authctl fallback scenarios once on work.
-    username=christian.jay.rosales@canonical.com expected_home="$tmpdir/home-work"
+    username=christian.jay.rosales@canonical.com expected_home="/home/_dotfiles-test-work"
     sed '/work = mkHome {/,/};/s|homeDirectory = "/home/christian.jay.rosales@canonical.com";|homeDirectory = "'"$expected_home"'";|' \
         "$repo_dir/flake.nix" > "$tmpdir/checkout/flake.nix"
     for scenario in authctl authctl_fail no_authctl; do
@@ -332,7 +335,7 @@ if (( EUID != 0 )) && [[ -r /etc/os-release ]]; then
     cp "$repo_dir/flake.nix" "$tmpdir/checkout/flake.nix"
 
     # Regression: parser allows # comments inside mkHome and ignores same-named keys outside homeConfigurations.
-    username=gargoth expected_home="$tmpdir/home-ubuntu-server"
+    username=gargoth expected_home="/home/_dotfiles-test-ubuntu-server"
     sed '/ubuntu-server = mkHome {/a\          # comment inside block' "$repo_dir/flake.nix" | \
         sed "/ubuntu-server = mkHome {/,/};/s|homeDirectory = \"/home/gargoth\";|homeDirectory = \"${expected_home}\";|" | \
         sed '1a\  # decoy outside homeConfigurations\n  # ubuntu-server = 1;' > "$tmpdir/checkout/flake.nix"
@@ -375,10 +378,10 @@ if [[ -z "$nix_bin" && -x /nix/var/nix/profiles/default/bin/nix ]]; then
 fi
 if [[ -n "$nix_bin" ]]; then
     targets=(
-        'ubuntu-server:x86_64-linux:linux:gargoth:/home/gargoth:2:false'
-        'ubuntu-desktop:x86_64-linux:linux:gargoth:/home/gargoth:3:true'
-        'work:x86_64-linux:linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com:3:true'
-        'mac:aarch64-darwin:darwin:gargoth:/Users/gargoth:2:false'
+        'ubuntu-server:x86_64-linux:linux:gargoth:/home/gargoth:2:false:false'
+        'ubuntu-desktop:x86_64-linux:linux:gargoth:/home/gargoth:3:true:false'
+        'work:x86_64-linux:linux:christian.jay.rosales@canonical.com:/home/christian.jay.rosales@canonical.com:3:true:true'
+        'mac:aarch64-darwin:darwin:gargoth:/Users/gargoth:2:false:false'
     )
     nix_eval() {
         env HOME="$tmpdir" XDG_CACHE_HOME="$tmpdir/cache" NIX_STATE_DIR="$tmpdir/nix-state" \
@@ -391,7 +394,7 @@ if [[ -n "$nix_bin" ]]; then
         exit 1
     fi
     for spec in "${targets[@]}"; do
-        IFS=: read -r config _ mock_pkg account home mod_count _ <<< "$spec"
+        IFS=: read -r config _ mock_pkg account home mod_count _ _ <<< "$spec"
         actual=$(nix_eval "let c = o.homeConfigurations.$config; h = (builtins.elemAt c.modules 1).home; in builtins.concatStringsSep \":\" [ \"$config\" c.pkgs h.username h.homeDirectory (toString (builtins.length c.modules)) ]")
         if [[ "$actual" != "$config:$mock_pkg:$account:$home:$mod_count" ]]; then
             printf 'Unexpected flake target: %s\n' "$actual" >&2
@@ -403,35 +406,24 @@ if [[ -n "$nix_bin" ]]; then
         env HOME="$tmpdir" XDG_CACHE_HOME="$tmpdir/cache" \
             "$nix_bin" --offline --extra-experimental-features 'nix-command flakes' "$@"
     }
-    if nix_real flake metadata --no-write-lock-file --no-update-lock-file "$repo_dir" >"$tmpdir/metadata" 2>&1; then
+    if nix_real flake prefetch-inputs --no-write-lock-file --no-update-lock-file "$repo_dir" >"$tmpdir/metadata" 2>&1; then
         for spec in "${targets[@]}"; do
-            IFS=: read -r config system _ account home _ desktop <<< "$spec"
-            for pair in "pkgs.stdenv.hostPlatform.system:$system" "config.home.username:$account" "config.home.homeDirectory:$home"; do
-                attribute=${pair%%:*}
-                value=${pair#*:}
-                if ! actual=$(nix_real eval --no-write-lock-file --no-update-lock-file --raw "$repo_dir#homeConfigurations.$config.$attribute"); then
-                    printf 'Could not evaluate Home Manager %s for %s.\n' "$attribute" "$config" >&2
-                    exit 1
-                fi
-                if [[ "$actual" != "$value" ]]; then
-                    printf 'Unexpected Home Manager %s for %s: %s\n' "$attribute" "$config" "$actual" >&2
-                    exit 1
-                fi
-            done
+            IFS=: read -r config system _ account home _ desktop mcp <<< "$spec"
+            expected="$system:$account:$home:$desktop:$mcp"
             if ! actual=$(nix_real eval --no-write-lock-file --no-update-lock-file --raw \
-                --apply 'c: let files = c.config.xdg.configFile; in if builtins.hasAttr "niri/config.kdl" files && !builtins.hasAttr "regolith3/sway/config.d/60-outputs" files then "true" else "false"' \
+                --apply 'c: let xdg = c.config.xdg.configFile; hf = c.config.home.file; b = x: if x then "true" else "false"; in builtins.concatStringsSep ":" [ c.pkgs.stdenv.hostPlatform.system c.config.home.username c.config.home.homeDirectory (b (builtins.hasAttr "niri/config.kdl" xdg && !builtins.hasAttr "regolith3/sway/config.d/60-outputs" xdg)) (b (builtins.hasAttr ".gemini/config/plugins/opencode-mcp/mcp_config.json" hf)) ]' \
                 "$repo_dir#homeConfigurations.$config"); then
-                printf 'Could not evaluate desktop config links for %s.\n' "$config" >&2
+                printf 'Could not evaluate Home Manager options for %s.\n' "$config" >&2
                 exit 1
             fi
-            if [[ "$actual" != "$desktop" ]]; then
-                printf 'Unexpected desktop config links for %s: %s\n' "$config" "$actual" >&2
+            if [[ "$actual" != "$expected" ]]; then
+                printf 'Unexpected Home Manager options for %s: expected %s, got %s\n' "$config" "$expected" "$actual" >&2
                 exit 1
             fi
         done
         printf 'Actual Home Manager options checked offline for mac, ubuntu-desktop, ubuntu-server, and work.\n'
     else
-        printf 'SKIP actual Home Manager evaluation: flake metadata unavailable offline (pinned inputs may be missing).\n'
+        printf 'SKIP actual Home Manager evaluation: pinned flake inputs unavailable offline.\n'
     fi
 else
     printf 'SKIP offline flake and actual Home Manager checks: Nix unavailable.\n'

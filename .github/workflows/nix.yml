@@ -1,0 +1,49 @@
+name: Nix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - flake.nix
+      - flake.lock
+      - home.nix
+      - desktop.nix
+      - ubuntu_setup.sh
+      - tests/ubuntu_setup_test.sh
+      - dms/**
+      - opencode/profiles/**
+      - .github/workflows/nix.yml
+  pull_request:
+    paths:
+      - flake.nix
+      - flake.lock
+      - home.nix
+      - desktop.nix
+      - ubuntu_setup.sh
+      - tests/ubuntu_setup_test.sh
+      - dms/**
+      - opencode/profiles/**
+      - .github/workflows/nix.yml
+  workflow_dispatch:
+
+jobs:
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
+          use-gha-cache: true
+      - name: Verify setup script and flake alignment
+        run: |
+          nix flake prefetch-inputs --no-write-lock-file --no-update-lock-file .
+          output=$(bash tests/ubuntu_setup_test.sh)
+          printf '%s\n' "$output"
+          grep -Fq 'Actual Home Manager options checked offline' <<< "$output"
+      - name: Build Linux Home Manager configurations
+        run: |
+          nix build --no-link '.#homeConfigurations.ubuntu-server.activationPackage'
+          nix build --no-link '.#homeConfigurations.ubuntu-desktop.activationPackage'
+          nix build --no-link '.#homeConfigurations.work.activationPackage'

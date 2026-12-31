@@ -22,7 +22,7 @@ Key entry points:
 - `flake.nix`, `home.nix`, and `desktop.nix` define Home Manager outputs,
   packages, and links.
 - `ubuntu_setup.sh` provisions x86_64 Ubuntu and performs privileged changes.
-- `Makefile` and `.github/workflows/ci.yml` define checks and CI.
+- `Makefile`, `.github/workflows/ci.yml`, and `.github/workflows/nix.yml` define checks and CI.
 - `ai/` holds shared rules and skills for OpenCode (`opencode/`) and
   Antigravity (`antigravity/`).
 - `fish/README.md` and `nvim/README.md` document shell and editor config.

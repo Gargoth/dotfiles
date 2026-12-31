@@ -161,9 +161,12 @@ Config is in [`tmux/tmux.conf`](tmux/tmux.conf); plugins and `default-shell`
 
 ## Checks
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs
-all checks plus Home Manager evaluation (`mac`, `ubuntu-server`,
-`ubuntu-desktop`, `work`) and Linux activation package builds. Run locally with:
+GitHub Actions runs repository checks and Lua formatting in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml), and runs Home Manager
+evaluation (`mac`, `ubuntu-server`, `ubuntu-desktop`, `work`) plus Linux
+activation package builds in
+[`.github/workflows/nix.yml`](.github/workflows/nix.yml) when Nix or setup
+files change. Run locally with:
 
 ```sh
 make check         # lint, format-check, typecheck, shellcheck, fish-check, test, opencode-test
