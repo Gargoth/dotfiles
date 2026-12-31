@@ -1,7 +1,8 @@
 # Dotfiles
 
-Personal config for Fish, Neovim, tmux, Ghostty, Herdr, and related tools.
-Setup targets Ubuntu 26.04; Fish helpers also support macOS.
+Personal config for Fish, Neovim, tmux, Ghostty, Herdr, OpenCode, and
+Antigravity. Setup targets Ubuntu 26.04 on x86_64; Fish helpers also support
+macOS.
 
 ## Setup
 
@@ -11,8 +12,7 @@ in [`desktop.nix`](desktop.nix), enabled only for `ubuntu-desktop` and `work`;
 `mac` and `ubuntu-server` skip it. Keep this checkout at `~/repos/dotfiles`
 (moving it requires updating [`home.nix`](home.nix),
 [`desktop.nix`](desktop.nix), and [`ubuntu_setup.sh`](ubuntu_setup.sh)). Hosts
-and accounts are defined in
-[`flake.nix`](flake.nix).
+and accounts are defined in [`flake.nix`](flake.nix).
 
 Apply changes to `flake.nix`, `home.nix`, or `desktop.nix` with
 `home-manager switch --flake .#<name>`. Home Manager moves conflicting files
@@ -52,11 +52,11 @@ When `$XDG_CONFIG_HOME/niri/config.kdl` and `$XDG_CONFIG_HOME/niri/dms/`
 Niri includes with `TERMINAL=ghostty dms setup headless --compositor niri
 --skip-existing --no-systemd`, then removes only the generated stock
 `config.kdl` so Home Manager links the tracked one without an extra
-`.hm-backup` file. [`desktop.nix`](desktop.nix) links only `niri/config.kdl`;
-DMS shell settings and generated `~/.config/niri/dms/` files stay unmanaged. If
-DMS generated `dms/outputs.kdl`, it overrides the tracked output geometry. Home
-Manager moves a pre-existing `~/.config/niri/config.kdl` to `.hm-backup`;
-review it before deleting.
+`.hm-backup` file. [`desktop.nix`](desktop.nix) links `niri/config.kdl` and
+`niri/swap-workspaces.sh`; DMS shell settings and generated
+`~/.config/niri/dms/` files stay unmanaged. If DMS generated `dms/outputs.kdl`,
+it overrides the tracked output geometry. Home Manager moves a pre-existing
+`~/.config/niri/config.kdl` to `.hm-backup`; review it before deleting.
 
 `work` installs `/etc/pam.d/dankshell` from tracked `dms/pam/dankshell`,
 overwriting any existing file. It uses authd's native PAM module because forked
@@ -83,9 +83,6 @@ sudo authctl user set-shell "$USER" /path/to/recorded-shell # authd account
 sudo chsh -s /path/to/recorded-shell "$USER"                # local account
 ```
 
-Run `bash tests/ubuntu_setup_test.sh` for isolated setup tests (offline Home
-Manager checks require Nix and the pinned inputs).
-
 ### macOS
 
 ```sh
@@ -98,71 +95,89 @@ Update later with `home-manager switch --flake .#mac`.
 
 ### Optional tools
 
-Home Manager installs `mise`, `uv`, and `pipx`; install Volta and any tools
-managed by those managers separately (Volta shims are not added to `PATH`). Sign
-in with `gh` before using [tuicr](https://github.com/agavra/tuicr)
+Home Manager installs `mise` and `uv`; install any tools managed by them
+separately. Sign in with `gh` before using [tuicr](https://github.com/agavra/tuicr)
 ([`tuicr/config.toml`](tuicr/config.toml)).
 
-## OpenCode
+## AI Agents (`ai/`, `opencode/`, `antigravity/`)
 
-Install OpenCode separately. Home Manager links selected files into
-`$XDG_CONFIG_HOME/opencode` (must be a real directory outside this repo, not a
-symlink) and leaves other files alone.
+Shared rules and skills live under [`ai/`](ai) as the single source of truth:
 
-- **Models:** Tracked profile files under `opencode/profiles/` define the models.
-  Run `ocprofile <profile>` (or `ocprofile` to pick with `gum`) to switch between
-  `personal` (OpenCode Go DeepSeek V4.1 Flash, with standard Flash high
-  reasoning for `plan` and fast Flash high reasoning for `reviewer`),
-  `work-copilot`, and `work-openrouter`. The active profile is an untracked
-  symlink at `$XDG_CONFIG_HOME/opencode/opencode.json`
-  pointing to `profiles/<profile>.json`, so switching never edits tracked files.
-  Home Manager creates the link when it is missing, defaulting to `personal` on
-  `mac`, `ubuntu-server`, and `ubuntu-desktop`, and `work-copilot` on the work
-  host. New sessions use the changed
-  defaults; use `/reload` in an open session if needed. Sign in to each profile's
-  provider.
+- [`ai/AGENTS.md`](ai/AGENTS.md): tool-agnostic global instructions, linked to
+  both `~/.config/opencode/AGENTS.md` and `~/.gemini/config/AGENTS.md`.
+- [`ai/skills/`](ai/skills): shared skills (including workflow skills such as
+  `address-review`, `branch-cleanup`, `copilot-triage`, `refine`, and
+  `weekly-report`), linked to OpenCode and registered in
+  [`antigravity/skills.json`](antigravity/skills.json).
+
+**OpenCode:** Install separately. Home Manager links selected files from
+[`opencode/`](opencode) into `$XDG_CONFIG_HOME/opencode` (must be a real
+directory outside this repo) and creates the active profile symlink at
+`opencode.json` when missing.
+
+- **Models:** Tracked profiles under `opencode/profiles/` define the models. Run
+  `ocprofile <profile>` (or `ocprofile` to pick with `gum`) to switch between
+  `personal`, `work-copilot`, and `work-openrouter` without editing tracked
+  files. Defaults are `personal` on `mac`, `ubuntu-server`, and
+  `ubuntu-desktop`, and `work-copilot` on `work`. Use `/reload` in an open
+  session if needed.
 - **MCP servers:** `work-copilot` and `work-openrouter` preconfigure `atlassian`
-  and `figma`; `personal` has none. Edit the profile file to add or change
-  servers.
-- **Skills:** `element-screenshots` also needs its CLI and Chromium.
+  and `figma`; `personal` has none.
+- **Commands & skills:** OpenCode slash commands in `opencode/commands/` wrap
+  `ai/skills/` where shared; `go`, `handover`, `pr-writeup`, and `remember`
+  live alongside them. The `element-screenshots` skill also needs its CLI and
+  Chromium.
+
+**Antigravity:** Install separately. Home Manager links static config under
+[`antigravity/`](antigravity) (adapter rule, custom agents, `skills.json`,
+Herdr session hook, and the optional `Catppuccin Mocha` CLI theme) into
+`~/.gemini/`, keeping `settings.json`, `mcp_config.json`, and `config.json`
+unmanaged. When a host's default profile defines `mcp.servers`,
+[`home.nix`](home.nix) also generates a declarative
+`~/.gemini/config/plugins/opencode-mcp/` plugin (so `work` gets `atlassian` and
+`figma` automatically while `mac`/`ubuntu-server`/`ubuntu-desktop` stay empty).
 
 ## Herdr
 
-Home Manager links [`herdr/config.toml`](herdr/config.toml) and OpenCode
-integration files under `opencode/`; other Herdr state is unmanaged. Saving
-settings in Herdr or running `herdr integration install opencode` edits those
-linked repo files. OpenCode's settings UI replaces `cli.json` with a regular
-file, so edit `opencode/cli.json` here instead. After upgrading Herdr, rerun
-`herdr integration install opencode`, commit the changes, and add any new files
-to `opencodeEntries` in [`home.nix`](home.nix).
+Home Manager links [`herdr/config.toml`](herdr/config.toml),
+[`herdr/scripts/`](herdr/scripts), OpenCode integration files under
+`opencode/`, and the Antigravity CLI session hook at
+[`antigravity/hooks/herdr-agent-state.sh`](antigravity/hooks/herdr-agent-state.sh);
+other Herdr state is unmanaged. OpenCode's settings UI replaces `cli.json` with
+a regular file, so edit `opencode/cli.json` here instead. After upgrading
+Herdr, rerun `herdr integration install opencode`, regenerate
+`antigravity/hooks/herdr-agent-state.sh` (from
+`herdr integration install antigravity-cli` in a temporary `HOME`), commit the
+changes, and add any new files to `opencodeEntries` or
+`antigravityConfigEntries` in [`home.nix`](home.nix).
 
 New panes use Fish when on `PATH`. Reload settings with `Ctrl+B`, then `R`
-(`Shift+R`); initial sidebar state applies on next launch. See
-[`herdr/config.toml`](herdr/config.toml) for shortcuts and theme settings.
+(`Shift+R`); initial sidebar state applies on next launch.
 
 ## tmux
 
-Config is in [`tmux/tmux.conf`](tmux/tmux.conf); plugins are in
-[`home.nix`](home.nix) (apply with `home-manager switch`). New windows use Fish
-when found without changing your login shell. macOS uses
-`reattach-to-user-namespace` for clipboard support when installed.
+Config is in [`tmux/tmux.conf`](tmux/tmux.conf); plugins and `default-shell`
+(Fish) are generated at `~/.config/tmux/plugins.conf` by [`home.nix`](home.nix).
 
 ## Checks
 
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs
+all checks plus Home Manager evaluation (`mac`, `ubuntu-server`,
+`ubuntu-desktop`, `work`) and Linux activation package builds. Run locally with:
+
 ```sh
-make check     # ruff, ty, shellcheck, fish syntax, pytest
-make test      # pytest
-make lint      # ruff
-make typecheck # ty
+make check         # lint, format-check, typecheck, shellcheck, fish-check, test, opencode-test
+make test          # pytest + bash tests/ubuntu_setup_test.sh
+make opencode-test # node --test on OpenCode plugin helpers
+make lint          # ruff check
+make format-check  # ruff format --check
+make typecheck     # ty check
 ```
 
-Shell scripts are checked with ShellCheck and every `*.fish` file with
-`fish --no-execute`.
+Check Neovim Lua formatting with `stylua --check nvim`.
 
 ## Guides
 
 - [Fish user guide](fish/README.md)
-- [Neovim setup and verification](nvim/README.md) (isolated mise/Task checks;
-  does not touch your normal Neovim install)
-- Neovim [keybindings](nvim/docs/keybindings.md) and
-  [workflows](nvim/docs/workflows.md)
+- [Neovim guide](nvim/README.md)
+- [OpenCode spend sidebar plugin](opencode/plugins/spend/README.md)
