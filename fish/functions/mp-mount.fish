@@ -18,10 +18,18 @@ function mp-mount -d "Mount a Multipass instance root filesystem via SSHFS"
         echo "Error: Could not inspect Multipass instance '$instance'." >&2
         return 1
     end
-    set -l vm_ip (printf '%s\n' $info | awk -F',' 'NR==2 {print $3}')
+    # Parse CSV safely (Multipass quotes multi-IP fields) and require State == Running.
+    set -l vm_ip (printf '%s\n' $info | awk -F',' '
+        NR == 2 {
+            state = $2
+            ip = $3
+            gsub(/^"|"$/, "", ip)
+            if (state == "Running" && ip ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) print ip
+        }
+    ')
 
     if test -z "$vm_ip"
-        echo "Error: Could not retrieve IP for instance '$instance'. Is it running?" >&2
+        echo "Error: Could not retrieve IPv4 for running instance '$instance'." >&2
         return 1
     end
 
@@ -37,7 +45,11 @@ function mp-mount -d "Mount a Multipass instance root filesystem via SSHFS"
     end
     set -l pub_key (command cat "$key_path.pub")
     or return
-    printf '%s\n' "$pub_key" | multipass exec "$instance" -- bash -c 'set -eu; IFS= read -r key; mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"; touch "$HOME/.ssh/authorized_keys"; chmod 600 "$HOME/.ssh/authorized_keys"; if ! grep -Fqx -- "$key" "$HOME/.ssh/authorized_keys"; then printf "%s\n" "$key" >> "$HOME/.ssh/authorized_keys"; fi' \
+    if test -z "$pub_key"
+        echo "Error: Public key file is empty: $key_path.pub" >&2
+        return 1
+    end
+    printf '%s\n' "$pub_key" | multipass exec "$instance" -- bash -c 'set -eu; IFS= read -r key; test -n "$key"; mkdir -p "$HOME/.ssh"; chmod 700 "$HOME/.ssh"; touch "$HOME/.ssh/authorized_keys"; chmod 600 "$HOME/.ssh/authorized_keys"; if ! grep -Fqx -- "$key" "$HOME/.ssh/authorized_keys"; then printf "%s\n" "$key" >> "$HOME/.ssh/authorized_keys"; fi' \
         || begin
             echo "Error: Failed to install public key on '$instance'." >&2
             return 1

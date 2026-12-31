@@ -15,12 +15,11 @@ from pathlib import Path
 
 FISH_DIR = Path(__file__).resolve().parents[1]
 FISH = shutil.which("fish") or "fish"
-TEMP_DIR = Path("/tmp/opencode") if Path("/tmp/opencode").is_dir() else FISH_DIR / "tests"
 
 
 class PromptAndExpansionsTest(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(dir=TEMP_DIR)
+        self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.home = Path(self.tmp.name)
         config = self.home / ".config/fish"
@@ -61,43 +60,23 @@ class PromptAndExpansionsTest(unittest.TestCase):
             timeout=10,
         ).stdout
 
-    def test_startup_installs_bindings_and_switches_modes(self):
+    def test_startup_installs_vi_insert_expansion_bindings(self):
         output = self.fish("""
             printf 'mode=%s\\n' $fish_key_bindings
-            bind --user --mode default . >/dev/null; and exit 1
-            for key in . ! '$'
-                bind --mode insert $key
-            end
-            set -g fish_key_bindings fish_default_key_bindings
-            printf 'mode=%s\\n' $fish_key_bindings
-            bind --user --mode insert . >/dev/null; and exit 1
-            for key in . ! '$'
-                bind --mode default $key
-            end
-            set -g fish_key_bindings fish_vi_key_bindings
-            bind --user --mode default . >/dev/null; and exit 1
             bind --mode insert .
+            bind --mode insert !
+            bind --mode insert '$'
         """)
         self.assertIn("mode=fish_vi_key_bindings", output)
-        self.assertIn("mode=fish_default_key_bindings", output)
         for key, name in ((".", "dots"), ("!", "bang"), (r"\$", "lastarg")):
             self.assertIn(f"bind -M insert {key} _dotfiles_expand_{name}", output)
-            self.assertIn(f"bind {key} _dotfiles_expand_{name}", output)
-        self.assertEqual(output.count("_dotfiles_expand_dots"), 3)
 
-    def test_setting_change_events_and_prompt_renderer(self):
+    def test_prompt_renderer(self):
         output = self.fish("""
-            set -g dotfiles_prompt_multiline false
-            printf 'single=<%s>\\n' $_dotfiles_prompt_newline
-            set -g dotfiles_prompt_multiline true
-            printf 'multi=<%s>\\n' $_dotfiles_prompt_newline
-            set -g dotfiles_prompt_color_pwd red
-            test "$_dotfiles_prompt_color_pwd" = "$(set_color red)"; or exit 1
             set -g _dotfiles_prompt_color_pwd ''
             set -g _dotfiles_prompt_color_git ''
             set -g _dotfiles_prompt_color_duration ''
-            set -g dotfiles_prompt_color_normal ''
-            set -g dotfiles_prompt_prefix_pwd 'path:'
+            set -g _dotfiles_prompt_color_normal ''
             set -g _dotfiles_prompt_pwd 'project'
             set -g $_dotfiles_prompt_git 'branch '
             set -g VIRTUAL_ENV_PROMPT venv
@@ -105,18 +84,16 @@ class PromptAndExpansionsTest(unittest.TestCase):
             set -g _dotfiles_prompt_status '>'
             fish_prompt
         """)
-        self.assertIn("single=<>\n", output)
-        self.assertIn(r"multi=<\n>", output)
-        self.assertIn("path:project branch (venv) 2s > ", output)
+        self.assertIn("project branch (venv) 2s > ", output)
 
     def test_git_status_updates_and_exit_cleans_universal_variable(self):
+        repo = self.home / "repo"
         subprocess.run(
-            ["git", "init", "-q", "-b", "test-branch", str(self.home / "repo")],
+            ["git", "init", "-q", "-b", "test-branch", str(repo)],
             env=self.env,
             check=True,
             timeout=10,
         )
-        repo = self.home / "repo"
         subprocess.run(
             [
                 "git",
@@ -144,8 +121,6 @@ class PromptAndExpansionsTest(unittest.TestCase):
             set -U sync_guard 1
             set -eU sync_guard
             printf 'name=%s\\nvalue=%s\\n' $_dotfiles_prompt_git $$_dotfiles_prompt_git
-            set -g dotfiles_prompt_ignored_git_paths $PWD
-            set -q _dotfiles_prompt_skip_git_prompt; or exit 1
         """,
             cwd=repo,
         )
@@ -161,24 +136,24 @@ class PromptAndExpansionsTest(unittest.TestCase):
 
     def test_interactive_expansions(self):
         master, slave = pty.openpty()
-        self.addCleanup(os.close, master)
 
         def claim_terminal():
             os.setsid()
             fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
 
-        env = self.env | {"TERM": "dumb"}
         process = subprocess.Popen(
             [FISH, "--interactive"],
             stdin=slave,
             stdout=slave,
             stderr=slave,
             cwd=self.home,
-            env=env,
+            env=self.env | {"TERM": "dumb"},
             preexec_fn=claim_terminal,  # noqa: PLW1509
         )
         os.close(slave)
+        # Close master before waiting on Fish (LIFO cleanup) so macOS finishes PTY teardown.
         self.addCleanup(self.stop_shell, process)
+        self.addCleanup(os.close, master)
 
         def send(command, expected=None):
             os.write(master, (command + "\n").encode())

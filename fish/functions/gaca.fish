@@ -1,10 +1,8 @@
 function gaca
+    git add .; or return
     if test (count $argv) -gt 0
-        set -l message (string join ' ' -- $argv)
-        git add .; or return
-        git commit --amend "--message=$message"
+        git commit --amend "--message="(string join ' ' -- $argv)
     else
-        git add .; or return
         git commit --amend
     end
 end

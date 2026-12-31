@@ -1,7 +1,6 @@
 function gca
     if test (count $argv) -gt 0
-        set -l message (string join ' ' -- $argv)
-        git commit --amend "--message=$message"
+        git commit --amend "--message="(string join ' ' -- $argv)
     else
         git commit --amend
     end

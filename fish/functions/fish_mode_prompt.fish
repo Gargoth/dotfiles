@@ -1,21 +1,22 @@
 function fish_mode_prompt
-    if test "$fish_key_bindings" != fish_default_key_bindings
-        set --local vi_mode_color
-        set --local vi_mode_symbol
-        switch $fish_bind_mode
-            case default
-                set vi_mode_color (set_color $fish_color_selection)
-                set vi_mode_symbol N
-            case insert
-                set vi_mode_color (set_color $fish_color_selection)
-                set vi_mode_symbol I
-            case replace replace_one
-                set vi_mode_color (set_color $fish_color_match)
-                set vi_mode_symbol R
-            case visual
-                set vi_mode_color (set_color $fish_color_match)
-                set vi_mode_symbol V
-        end
-        echo -e "$vi_mode_color $vi_mode_symbol \x1b[0m "
+    test "$fish_key_bindings" != fish_default_key_bindings; or return
+    set -l vi_color normal
+    set -l vi_symbol
+    switch $fish_bind_mode
+        case default
+            set vi_color $fish_color_command
+            set vi_symbol N
+        case insert
+            set vi_color $fish_color_operator
+            set vi_symbol I
+        case replace replace_one
+            set vi_color $fish_color_error
+            set vi_symbol R
+        case visual
+            set vi_color $fish_color_search_match
+            set vi_symbol V
     end
+    set -l fg (set_color $vi_color)
+    set -l reset (set_color normal)
+    printf '%s %s %s ' "$fg" "$vi_symbol" "$reset"
 end

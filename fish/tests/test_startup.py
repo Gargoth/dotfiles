@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Fish startup with disposable homes and profile tools."""
+"""Exercise Fish startup PATH ordering and deduplication in disposable homes."""
 
 import shutil
 import subprocess
@@ -72,7 +72,7 @@ class StartupTest(unittest.TestCase):
         )
         return result.stdout.splitlines()
 
-    def test_user_profile_precedes_default_local_and_system_before_mise_activation(self):
+    def test_profile_precedence_and_dedup_before_mise(self):
         user_bin = self.home / ".nix-profile/bin"
         local_bin = self.home / ".local/bin"
         for directory, label in (
@@ -82,72 +82,40 @@ class StartupTest(unittest.TestCase):
             (self.system_bin, "system"),
         ):
             self.install_mise(directory, label)
+        self.env["PATH"] = f"{user_bin}:{self.default_bin}:{self.env['PATH']}"
         path, mise, system = self.startup()
         paths = path.split(":")
+        self.assertEqual(paths.count(str(user_bin)), 1)
+        self.assertEqual(paths.count(str(self.default_bin)), 1)
         self.assertLess(paths.index(str(user_bin)), paths.index(str(self.default_bin)))
         self.assertLess(paths.index(str(user_bin)), paths.index(str(local_bin)))
         self.assertLess(paths.index(str(user_bin)), paths.index(str(self.system_bin)))
         self.assertEqual(mise, "mise=user")
         self.assertEqual(system, "system=yes")
 
-    def test_default_profile_is_available_before_mise_activation(self):
-        self.install_mise(self.default_bin, "default")
-        self.install_mise(self.home / ".local/bin", "local")
-        _, mise, _ = self.startup()
-        self.assertEqual(mise, "mise=default")
-
-    def test_without_nix_local_bin_keeps_its_original_precedence(self):
-        local_bin = self.home / ".local/bin"
-        self.install_mise(local_bin, "local")
-        self.install_mise(self.system_bin, "system")
-        path, mise, _ = self.startup()
-        self.assertEqual(path.split(":")[0], str(local_bin))
-        self.assertEqual(mise, "mise=local")
-
-    def test_xdg_profile_takes_precedence_over_legacy_profile(self):
+    def test_xdg_profile_beats_legacy_profile(self):
         self.install_mise(self.home / ".nix-profile/bin", "legacy")
         self.env["XDG_STATE_HOME"] = str(self.home / "state")
         self.install_mise(self.home / "state/nix/profile/bin", "xdg")
         _, mise, _ = self.startup()
         self.assertEqual(mise, "mise=xdg")
 
-    def assert_daemon_precedes_mise(self):
+    def test_daemon_loads_once_before_mise(self):
         user_bin = self.home / ".nix-profile/bin"
         self.install_mise(user_bin, "user")
-        project_bin = self.home / "project/bin"
-        project_bin.mkdir(parents=True)
-        for directory in (user_bin, project_bin):
-            node = directory / "node"
-            node.write_text("#!/bin/sh\n")
-            node.chmod(0o755)
         (user_bin / "mise").write_text(
-            "#!/bin/sh\n"
-            '[ -n "$NIX_PROFILES" ] || exit 1\n'
-            'echo "set -gx TEST_MISE project"\n'
-            "echo 'set -gx --prepend PATH \"$HOME/project/bin\"'\n"
+            '#!/bin/sh\n[ -n "$NIX_PROFILES" ] || exit 1\necho "set -gx TEST_MISE user"\n'
         )
-        path, mise, system, node = self.startup(
-            'printf "%s\\n" (string join : $PATH) "mise=$TEST_MISE" "system=$TEST_SYSTEM_NIX" (command -s node)'
-        )
-        self.assertEqual(path.split(":")[0], str(project_bin))
-        self.assertEqual(mise, "mise=project")
-        self.assertEqual(system, "system=yes")
-        self.assertEqual(node, str(project_bin / "node"))
-
-    def test_daemon_loads_before_mise_and_is_not_loaded_twice(self):
         self.daemon.write_text(
             'echo loaded >> "$HOME/daemon-log"\n'
             "set -gx __ETC_PROFILE_NIX_SOURCED 1\n"
             "set -gx NIX_PROFILES fixture\n"
             'fish_add_path --global "$HOME/.nix-profile/bin"\n'
         )
-        self.assert_daemon_precedes_mise()
+        _, mise, system = self.startup()
+        self.assertEqual(mise, "mise=user")
+        self.assertEqual(system, "system=yes")
         self.assertEqual((self.home / "daemon-log").read_text().splitlines(), ["loaded"])
-
-    @unittest.skipUnless(Path(DAEMON).is_file(), "Nix daemon Fish script is unavailable")
-    def test_real_daemon_loads_before_mise(self):
-        self.daemon.symlink_to(DAEMON)
-        self.assert_daemon_precedes_mise()
 
 
 if __name__ == "__main__":

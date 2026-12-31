@@ -1,7 +1,11 @@
 function caffeinate
     if test (uname) = Darwin
-        echo "Preventing idle, display, and disk sleep. Press Ctrl+C to stop."
-        /usr/bin/caffeinate -dims
+        if test (count $argv) -gt 0
+            /usr/bin/caffeinate $argv
+        else
+            echo "Preventing idle, display, and disk sleep. Press Ctrl+C to stop."
+            /usr/bin/caffeinate -dims
+        end
         return
     end
 

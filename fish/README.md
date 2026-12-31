@@ -1,113 +1,55 @@
-# Fish User Guide
+# Fish Guide
 
-Fish config and autoloaded functions. [Home Manager](../home.nix) installs
-packages and links this directory; [`../ubuntu_setup.sh`](../ubuntu_setup.sh)
-targets x86_64 Ubuntu 26.04. Missing optional CLIs only affect the helpers that
-need them. Start a new Fish shell after activating changes.
+User config for interactive Fish shells on Linux and macOS.
 
-- `functions/` -- autoloaded commands and internal helpers
-- `conf.d/` -- startup environment, integrations, abbreviations, and prompt
-- `completions/` -- lazy loaders and static completion copies
+## Layout
 
-## Prompt and text expansions
+- `config.fish`: enables vi keybindings (`fish_vi_key_bindings`).
+- `conf.d/00-nix.fish`: loads Nix daemon env (if needed) and prepends local and
+  Nix profile bins with `fish_add_path --move` (no PATH duplicates in nested
+  shells; note this also moves Nix profile bins ahead of `nix shell` /
+  `nix develop` entries).
+- `conf.d/integrations.fish`: activates `mise` and `atuin` when installed.
+- `conf.d/abbreviations.fish`: `eza` (`--color=auto`), `git`, `tmux`, `herdr`,
+  and optional `multipass` abbreviations (including `gd1` and
+  `preparebranchreview`).
+- `conf.d/fish_prompt.fish` + `functions/fish_prompt.fish`: compact async Git
+  prompt with exit status, command duration, and virtualenv display; cleans up
+  its per-PID universal variable on exit.
+- `conf.d/text_expansions.fish`: binds `...` -> `../..`, `!!` -> last command,
+  and `!$` -> last argument in vi insert mode.
+- `conf.d/ghostty_theme.fish`: reads Ghostty's `theme-current` (`gruvbox` /
+  `catppuccin`) on interactive startup to export `$current_theme` (read by
+  Neovim); it never writes `theme-current`.
+- `completions/`: lazy completion loaders for tools not covered by Nix vendor
+  completions (`docker`, `kubectl`, `orbctl`, `dagger`, `fx`, `herdr`, `lxc`,
+  `podman`, `temporal`), plus `ocprofile`.
 
-The prompt shows path, Git status (checked after a synchronous Git root check,
-then refreshed in the background), virtual environment, command duration, and
-failure status. In vi insert mode (or default mode with default bindings),
-`...` expands to `../..` (extra dots add `/..`), `!!` recalls the last command,
-and `!$` recalls its last argument.
-
-Override startup colors, prefixes, or multiline mode in `config.fish`, and
-restart Fish after updates so old handlers are cleared. See
-[third-party notices](THIRD_PARTY_NOTICES.md).
-
-Test from the repo root (needs Python 3, Fish, Git):
-`python3 fish/tests/test_prompt_and_expansions.py`.
-
-## Navigation and Neovim
-
-| Command | Behavior |
-| --- | --- |
-| `repos [directory]` | Jump to `$HOME/repos` or a subfolder. |
-| `config [path]` | Jump to `$HOME/repos/dotfiles` or a subfolder. |
-
-See Neovim [keybindings](../nvim/docs/keybindings.md) and
-[workflows](../nvim/docs/workflows.md).
-
-## Git and review helpers
-
-| Command | Behavior | Notes and warnings |
-| --- | --- | --- |
-| `gd1` | Diff latest commit against its parent. | Committed changes only. |
-| `gdpr [base-ref]` | Diff `HEAD` against `origin/HEAD` (fallback `origin/main`). | Does not fetch; committed changes only. |
-| `git_stats [git-log-args...]` | Print commit stats over time. | Needs `awk` and English Git output. |
-| `gh-starred` | List starred GitHub repos. | Needs logged-in `gh`; no pagination. |
-| `gsw [query]` | Pick and switch to a local branch with gum. | Does not fetch. |
-| `gch` | Pick a remote branch with gum and switch to or create a local tracking branch. | Does not fetch. |
-| `cleangitbranch` | Pick one or more local branches with gum and force-delete them. | **Destructive:** can delete unmerged branches; skips checked-out worktree branches. |
-| `gri [count]` | Interactive rebase of the last `count` commits (default 1). | Rewrites history and may update related refs. |
-| `temp [count]` | Create `temp` and mixed-reset the last `count` commits (default 1; accepts 0). | Needs a clean tree, named branch, and no `temp` branch. Changes become unstaged and new files untracked. |
-| `tempstack` | Like `temp`, resetting to the nearest older local branch tip on first-parent history. | Same requirements/effects as `temp`; fails if none exists. |
-
-### Review preparation
-
-Start on a named branch with a clean tree and no existing `temp` branch:
-
-```fish
-preparebranchreview  # review the last commit
-prepareprreview      # review against the local remote default branch (no fetch)
-tempstack            # review commits above the nearest older local branch tip
-```
-
-These create `temp` and mixed-reset commits without changing your original
-branch; inspect `git status` and `git diff` afterward (new files may become
-untracked). When finished, run `cleantemp`.
-
-**Destructive:** `cleantemp` deletes tracked changes and untracked files without
-asking, and prompts only before removing commits unique to `temp`. Save
-anything you need first; do not use it as general cleanup.
-
-Test `tempstack` from the repo root (needs Python 3, Fish):
-`python3 fish/tests/test_tempstack.py`.
-
-### Commit helpers
-
-`gac` runs `git add .` and commits; `gca` amends without staging; `gaca` stages
-and amends. Amend helpers rewrite history.
-
-## Project tools
-
-- **Node.js (mise):** `mise use node@22` (writes `mise.toml`) and `mise ls`
-  (see `mise help`).
-- **Python (uv):** `uv sync` and `uv run pytest`. Fish does not auto-activate
-  `.venv`.
-
-## Abbreviations
-
-Defined in [`conf.d/abbreviations.fish`](conf.d/abbreviations.fish) (Multipass
-abbreviations load only when Multipass is installed).
-
-- `tmks` kills every session on the default tmux server.
-- `hda` attaches to the running or recent Herdr session.
-- `hdks` stops the running Herdr server and all its panes.
-
-## System and external tools
+## Key Custom Commands
 
 | Command | Requirements and behavior |
 | --- | --- |
-| `caffeinate` | Prevents sleep until `Ctrl+C`. macOS blocks idle, display, and disk sleep (not closed-lid sleep). Linux uses `systemd-inhibit` for the lid switch and, on GNOME, turns the display off via `org.gnome.Mutter.DisplayConfig` while closed. |
-| `hd` | Needs `herdr`. Opens a Herdr workspace in the current folder (focusing it if already in Herdr, or starting/attaching otherwise). |
-| `mp-mount <instance> <path>` | Needs Multipass, SSHFS, and an RSA/Ed25519 key. Adds the public key to the `ubuntu` guest and mounts `/`. Unmount with `umount <path>` or `fusermount -u <path>`. |
-| `ocprofile [profile]` | Switches `$XDG_CONFIG_HOME/opencode/opencode.json` to a tracked profile under `profiles/`. Needs Home Manager profile links; no argument uses `gum choose`, and profile names support Tab completion. |
+| `caffeinate [args]` | Prevents sleep until `Ctrl+C`. macOS forwards args to `/usr/bin/caffeinate` (default `-dims`). Linux uses `systemd-inhibit` for the lid switch and, on GNOME, turns the display off via `org.gnome.Mutter.DisplayConfig` while closed. |
+| `cleangitbranch` | Needs `gum`. Force-deletes (`git branch -D`) selected local branches not checked out in any worktree, including unmerged branches, with no extra confirmation after selection. |
+| `config [path]` | `cd` into `~/repos/dotfiles/[path]`. |
+| `gac` / `gaca` / `gca [msg]` | Stage+commit, stage+amend, or amend with optional unquoted message. |
+| `gch` | Needs `gum`. Switches to (or creates a tracking branch for) a remote branch. |
+| `gsw [query]` | Needs `gum`. Switches to a local branch. |
+| `gdpr [base-ref]` | Show `git diff <base-ref> HEAD` (default `origin/HEAD` or `origin/main`). |
+| `gh-starred` | List starred GitHub repos via `gh api`. |
+| `git_stats [rev...]` | Print commit dates, shortstats, and subjects (default `--all`). |
+| `gri [N]` | Interactive rebase with `--update-refs` on `HEAD~N` (default `1`). |
+| `hd` | Needs `herdr`. Opens or focuses a Herdr workspace in the current directory. |
+| `mp-mount <instance> <path>` | Needs Multipass, SSHFS, and an RSA/Ed25519 key. Mounts the guest root at `<path>`. |
+| `ocprofile [name]` | Switches the active OpenCode profile symlink in `~/.config/opencode/opencode.json` (uses `gum` when omitted). |
+| `prepareprreview` | Resolves `origin/HEAD` (fallback `origin/main`) and calls `temp <base-ref>`. |
+| `repos [dir]` | `cd` into `~/repos/[dir]`. |
+| `temp [count \| ref]` | Creates disposable branch `temp` (recording the return branch in `branch.temp.dotfiles-return-to`) and mixed-resets to `HEAD~count` (default `1`) or `<ref>`. Requires clean tree, named branch, and no existing `temp`. |
+| `tempstack` | Finds the nearest older local branch tip on first-parent history and calls `temp <count>`. |
+| `cleantemp` | Returns from `temp` to its recorded branch and deletes `temp`; discards tracked changes and untracked files without prompting (prompts via `gum confirm` only when `temp` has unique commits). |
 
-## Startup and integrations
+## Tests
 
-Startup loads the Nix daemon environment if present, then prepends the Nix user
-profile, system profile, and `~/.local/bin` before initializing Atuin and mise.
-Paths are not saved as universal variables and do not mask system `nix.fish`,
-so nested shells can duplicate paths and Nix profiles can shadow tools from
-`nix shell` or `nix develop`. Python environments are not auto-activated.
-Optional integrations and completions load only when their CLIs are installed.
-
-Test startup from the repo root (needs Python 3, Fish):
-`python3 fish/tests/test_startup.py`.
+Run `make fish-check` for syntax checks and `make test` for pytest coverage in
+`fish/tests/` (`test_startup.py`, `test_prompt_and_expansions.py`,
+`test_tempstack.py`, `test_select_branch.py`, and `test_ocprofile.py`).

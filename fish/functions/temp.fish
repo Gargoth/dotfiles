@@ -1,16 +1,20 @@
-function temp --description "Create temp and reset the last N commits into the working tree"
+function temp --description "Create temp and reset the last N commits or a target ref into the working tree"
     if test (count $argv) -gt 1
-        echo "Usage: temp [non-negative-commit-count] (default: 1)" >&2
+        echo "Usage: temp [non-negative-commit-count | git-ref] (default: 1)" >&2
         return 2
     end
-    set -l count 1
+    set -l target_arg 1
     if test (count $argv) -eq 1
-        set count $argv[1]
+        set target_arg $argv[1]
     end
-    if not string match -rq '^[0-9]+$' -- "$count"
-        echo "Commit count must be a non-negative integer." >&2
+    set -l target "$target_arg"
+    if string match -rq '^[0-9]+$' -- "$target_arg"
+        set target "HEAD~$target_arg"
+    else if string match -q -- '-*' "$target_arg"
+        echo "Target ref cannot start with '-': $target_arg" >&2
         return 2
     end
+
     set -l original_branch (git symbolic-ref --quiet --short HEAD)
     or begin
         echo "Start from a named branch, not detached HEAD." >&2
@@ -26,15 +30,14 @@ function temp --description "Create temp and reset the last N commits into the w
         echo "Branch 'temp' already exists; review or clean it explicitly first." >&2
         return 1
     end
-    git rev-parse --verify "HEAD~$count" >/dev/null; or return
+    git rev-parse --verify "$target^{commit}" >/dev/null; or return
 
     git switch -c temp; or return
     if not git config branch.temp.dotfiles-return-to "$original_branch"
-        git switch "$original_branch"
-        git branch -D -- temp
+        git switch "$original_branch"; and git branch -D -- temp
         return 1
     end
-    if not git reset --mixed "HEAD~$count"
+    if not git reset --mixed "$target"
         echo "Failed to prepare temp; return to $original_branch and remove temp after inspection." >&2
         return 1
     end

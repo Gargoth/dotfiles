@@ -5,8 +5,7 @@ function _dotfiles_opencode_profiles --description 'List available OpenCode prof
     end
     for file in "$config_home/opencode/profiles"/*.json
         if test -f "$file"
-            set -l name (string replace -r '^.*/' '' -- "$file")
-            string replace -r '\.json$' '' -- "$name"
+            path change-extension '' (path basename -- "$file")
         end
     end
 end

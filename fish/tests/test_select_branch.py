@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Exercise branch picker plumbing against a stub gum binary."""
 
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 FUNCTIONS = Path(__file__).resolve().parents[1] / "functions"
+FISH = shutil.which("fish") or "fish"
 
 
 class SelectBranchTest(unittest.TestCase):
@@ -34,19 +36,15 @@ class SelectBranchTest(unittest.TestCase):
     def select_branch(self, *args, selection="", status="0"):
         script = """
             source "$argv[1]"
-            __select_branch $argv[2..]
+            set -l selected (__select_branch $argv[2..])
             set -l picker_status $status
-            set -l selected
-            if set -q __dotfiles_selected_branches
-                set selected $__dotfiles_selected_branches
-            end
             printf 'status=%s\\n' $picker_status
             printf 'count=%s\\n' (count $selected)
             printf 'selected=%s\\n' (string join , $selected)
         """
         return subprocess.run(
             [
-                "fish",
+                FISH,
                 "--no-config",
                 "-c",
                 script,

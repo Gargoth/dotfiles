@@ -2,12 +2,14 @@
 """Exercise tempstack against disposable Git repositories."""
 
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 FUNCTIONS = Path(__file__).resolve().parents[1] / "functions"
+FISH = shutil.which("fish") or "fish"
 
 
 class TempstackTest(unittest.TestCase):
@@ -57,7 +59,7 @@ class TempstackTest(unittest.TestCase):
         script = 'source "$argv[1]"; source "$argv[2]"; tempstack $argv[3..]'
         return subprocess.run(
             [
-                "fish",
+                FISH,
                 "--no-config",
                 "-c",
                 script,
@@ -75,7 +77,7 @@ class TempstackTest(unittest.TestCase):
     def cleantemp(self, env=None):
         return subprocess.run(
             [
-                "fish",
+                FISH,
                 "--no-config",
                 "-c",
                 'source "$argv[1]"; cleantemp',
@@ -164,6 +166,28 @@ class TempstackTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.git("branch", "--show-current"), "main")
         self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
+
+    def test_temp_accepts_target_ref(self):
+        result = subprocess.run(
+            [
+                FISH,
+                "--no-config",
+                "-c",
+                'source "$argv[1]"; temp "$argv[2]"',
+                str(FUNCTIONS / "temp.fish"),
+                self.base,
+            ],
+            cwd=self.repo,
+            env=self.env,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git("branch", "--show-current"), "temp")
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git("rev-parse", "feature"), self.original)
+        self.assertEqual(self.git("config", "--get", "branch.temp.dotfiles-return-to"), "feature")
 
     def test_temp_guards_and_argument_validation(self):
         self.assertNotEqual(self.tempstack("1").returncode, 0)

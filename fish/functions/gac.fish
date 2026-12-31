@@ -1,10 +1,8 @@
 function gac
+    git add .; or return
     if test (count $argv) -gt 0
-        set -l message (string join ' ' -- $argv)
-        git add .; or return
-        git commit "--message=$message"
+        git commit "--message="(string join ' ' -- $argv)
     else
-        git add .; or return
         git commit
     end
 end

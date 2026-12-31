@@ -29,7 +29,7 @@ function ocprofile
         else if test $picker_status -ne 0
             return $picker_status
         end
-        if test (count $profile) -ne 1
+        if test (count $profile) -ne 1; or test -z "$profile"
             return 0
         end
     end

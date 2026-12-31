@@ -13,10 +13,8 @@ function gsw
         echo "No local branches are available." >&2
         return 1
     end
-    __select_branch 'Local branch> ' no $query $refs
+    set -l selected (__select_branch 'Local branch> ' no $query $refs)
     or return
-    set -l selected $__dotfiles_selected_branches
-    set -e __dotfiles_selected_branches
     test (count $selected) -eq 1; or return 0
     git switch -- "$selected[1]"
 end

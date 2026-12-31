@@ -4,29 +4,24 @@ function __select_branch --argument-names prompt multi
         return 127
     end
     set -l args $argv[3..-1]
-    set -l initial
-    if test "$multi" != yes
-        if test (count $args) -gt 0; and test "$args[1]" = --query
-            set initial --value "$args[2]"
+    set -l gum_args --fuzzy --header="$prompt"
+    if test "$multi" = yes
+        set -a gum_args --no-limit
+    else
+        set -a gum_args --limit=1
+        if test (count $args) -gt 1; and test "$args[1]" = --query
+            set -a gum_args --value "$args[2]"
             set args $args[3..-1]
         end
     end
-    set -l candidates $args
-    if test (count $candidates) -eq 0
+    if test (count $args) -eq 0
         echo "No branches available to select." >&2
         return 1
     end
-    set -l limit --limit=1
-    if test "$multi" = yes
-        set limit --no-limit
-    end
-    set -g __dotfiles_selected_branches (printf '%s\n' $candidates | gum filter --fuzzy $limit --header="$prompt" $initial)
+    printf '%s\n' $args | gum filter $gum_args
     set -l picker_status $status
-    if test $picker_status -ne 0
-        set -e __dotfiles_selected_branches
-        if test $picker_status -eq 130; or test $picker_status -eq 1
-            return 0
-        end
-        return $picker_status
+    if test $picker_status -eq 130; or test $picker_status -eq 1
+        return 0
     end
+    return $picker_status
 end
